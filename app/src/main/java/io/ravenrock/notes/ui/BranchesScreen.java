@@ -8,6 +8,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -28,7 +29,7 @@ public class BranchesScreen extends BaseScreen {
     private final String sectionId;
     private final SelectionTracker sel = new SelectionTracker();
     private final LinearLayout root;
-    private final LinearLayout moveBar;
+    private PopupWindow movePopup;
     private final EditText titleIn;
     private final BaseAdapter adapter;
     private String editingId;
@@ -46,14 +47,6 @@ public class BranchesScreen extends BaseScreen {
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        moveBar = new LinearLayout(ctx);
-        moveBar.setOrientation(LinearLayout.VERTICAL);
-        moveBar.setBackgroundColor(0xFF1B1F27);
-        int mp = UiStyles.dp(ctx, 8);
-        moveBar.setPadding(mp, mp, mp, mp);
-        moveBar.setVisibility(View.GONE);
-        root.addView(moveBar);
 
         View div = new View(ctx);
         div.setBackgroundColor(0xFF272B33);
@@ -90,8 +83,8 @@ public class BranchesScreen extends BaseScreen {
             host.popup().dismiss();
             return true;
         }
-        if (moveBar.getVisibility() == View.VISIBLE) {
-            moveBar.setVisibility(View.GONE);
+        if (movePopup != null && movePopup.isShowing()) {
+            movePopup.dismiss();
             return true;
         }
         if (editingId != null) {
@@ -213,42 +206,32 @@ public class BranchesScreen extends BaseScreen {
     }
 
     private void showMovePicker() {
-        moveBar.removeAllViews();
+        final List<Section> targets = new ArrayList<Section>();
+        List<String> labels = new ArrayList<String>();
         for (int i = 0; i < host.store().sections.size(); i++) {
-            final Section s = host.store().sections.get(i);
-            if (sectionId.equals(s.id)) {
-                continue;
+            Section s = host.store().sections.get(i);
+            if (!sectionId.equals(s.id)) {
+                targets.add(s);
+                labels.add(s.title);
             }
-            TextView pick = UiStyles.makeActionText(ctx, "В: " + s.title, 0xFFECEEF2);
-            pick.setOnClickListener(new View.OnClickListener() {
+        }
+        movePopup = RadioDropdown.show(ctx, titleIn, labels, 0,
+            new RadioDropdown.OnPickListener() {
                 @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
+                public void onPick(int index) {
+                    String dstId = targets.get(index).id;
                     List<String> ids = sel.getOrderedIds();
                     for (int j = 0; j < ids.size(); j++) {
                         Branch b = TrashRestore.findBranch(host.store(), ids.get(j));
                         if (b != null) {
-                            ListOps.moveBranchToSection(host.store().branches, b, s.id);
+                            ListOps.moveBranchToSection(host.store().branches, b, dstId);
                         }
                     }
                     sel.clear();
-                    moveBar.setVisibility(View.GONE);
                     saveIndex();
                     adapter.notifyDataSetChanged();
                 }
             });
-            moveBar.addView(pick);
-        }
-        TextView cancel = UiStyles.makeActionText(ctx, "Отмена", 0xFF8F96A3);
-        cancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                moveBar.setVisibility(View.GONE);
-            }
-        });
-        moveBar.addView(cancel);
-        moveBar.setVisibility(View.VISIBLE);
     }
 
     private void togglePinSelected() {
