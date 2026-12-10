@@ -1,11 +1,13 @@
 package io.ravenrock.notes.ui;
 
 import android.content.Context;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
@@ -22,14 +24,18 @@ public final class CreatePopup {
 
     public static PopupWindow show(Context ctx, View anchor, String titleHint,
             int titleLimit, boolean withDesc, final OnCreateListener listener) {
+        FrameLayout backdrop = new FrameLayout(ctx);
+        backdrop.setBackgroundColor(0xBD000000);
+
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        int p = UiStyles.dp(ctx, 12);
+        box.setClickable(true);
+        int p = UiStyles.dp(ctx, 14);
         box.setPadding(p, p, p, UiStyles.dp(ctx, 8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF12141A);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF222630);
-        bg.setCornerRadius(UiStyles.dp(ctx, 8));
+        bg.setColor(0xFF000000);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF333333);
+        bg.setCornerRadius(UiStyles.dp(ctx, 14));
         box.setBackground(bg);
 
         final EditText titleIn = UiStyles.makeInput(ctx, titleHint);
@@ -41,24 +47,29 @@ public final class CreatePopup {
             Limits.apply(descIn, Limits.SECTION_DESC);
             LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dp.topMargin = UiStyles.dp(ctx, 8);
+            dp.topMargin = UiStyles.dp(ctx, 10);
             box.addView(descIn, dp);
         }
 
-        final PopupWindow win = new PopupWindow(box, UiStyles.dp(ctx, 290),
-            ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        final PopupWindow win = new PopupWindow(backdrop,
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
+        win.setBackgroundDrawable(new ColorDrawable(0));
         win.setOutsideTouchable(true);
+        backdrop.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { win.dismiss(); }
+        });
 
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.END);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = UiStyles.dp(ctx, 6);
         TextView cancel = UiStyles.makeActionText(ctx, "Отмена", 0xFF8F96A3);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                win.dismiss();
-            }
+            public void onClick(View v) { Motion.spring(v); win.dismiss(); }
         });
         TextView ok = UiStyles.makeActionText(ctx, "Создать", 0xFFFF7A1A);
         ok.setOnClickListener(new View.OnClickListener() {
@@ -66,20 +77,21 @@ public final class CreatePopup {
             public void onClick(View v) {
                 Motion.spring(v);
                 String t = titleIn.getText().toString().trim();
-                if (t.isEmpty()) {
-                    return;
-                }
+                if (t.isEmpty()) return;
                 String d = descIn == null ? "" : descIn.getText().toString().trim();
                 win.dismiss();
-                if (listener != null) {
-                    listener.onCreate(t, d);
-                }
+                if (listener != null) listener.onCreate(t, d);
             }
         });
         bar.addView(cancel);
         bar.addView(ok);
-        box.addView(bar);
-        win.showAtLocation(anchor, Gravity.CENTER, 0, -UiStyles.dp(ctx, 32));
+        box.addView(bar, bp);
+
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(
+            UiStyles.dp(ctx, 290), ViewGroup.LayoutParams.WRAP_CONTENT);
+        cp.gravity = Gravity.CENTER;
+        backdrop.addView(box, cp);
+        win.showAtLocation(anchor, Gravity.NO_GRAVITY, 0, 0);
         return win;
     }
 }

@@ -65,7 +65,7 @@ public final class UiStyles {
         et.setTextSize(15f);
         int lineH = Math.max(1, dp(ctx, 1));
         LayerDrawable ld = new LayerDrawable(new Drawable[]{
-            new ColorDrawable(0xFF222630),
+            new ColorDrawable(0xFF1A1A1A),
             new ColorDrawable(0x00000000)
         });
         ld.setLayerInset(1, 0, 0, 0, lineH);
