@@ -12,7 +12,7 @@ public final class Prefs {
 
     public static boolean useBuiltinImageViewer(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE);
-        return sp.getBoolean(KEY_BUILTIN_VIEWER, false);
+        return sp.getBoolean(KEY_BUILTIN_VIEWER, true);
     }
 
     public static void setBuiltinImageViewer(Context ctx, boolean builtin) {

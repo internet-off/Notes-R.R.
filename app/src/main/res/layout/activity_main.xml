@@ -22,17 +22,12 @@
             android:paddingLeft="8dp"
             android:paddingRight="8dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/btn_home"
-                android:layout_width="wrap_content"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:gravity="center"
-                android:minWidth="48dp"
-                android:paddingLeft="8dp"
-                android:paddingRight="8dp"
-                android:text="Главная"
-                android:textColor="@color/text"
-                android:textSize="16sp" />
+                android:scaleType="center"
+                android:src="@drawable/ic_home" />
 
             <EditText
                 android:id="@+id/header_search"

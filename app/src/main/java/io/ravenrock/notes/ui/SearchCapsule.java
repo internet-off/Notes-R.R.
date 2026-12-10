@@ -1,9 +1,7 @@
 package io.ravenrock.notes.ui;
 
 import android.content.Context;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.widget.EditText;
 
 public final class SearchCapsule {
@@ -15,14 +13,12 @@ public final class SearchCapsule {
             return;
         }
         Context ctx = et.getContext();
-        int lineH = Math.max(1, UiStyles.dp(ctx, 1));
-        LayerDrawable ld = new LayerDrawable(new Drawable[]{
-            new ColorDrawable(0xFF222630),
-            new ColorDrawable(0xFF0A0B0D)
-        });
-        ld.setLayerInset(1, 0, 0, 0, lineH);
-        et.setBackground(ld);
-        int h = UiStyles.dp(ctx, 8);
-        et.setPadding(h, 0, h, lineH);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF12141A);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF222630);
+        bg.setCornerRadius(UiStyles.dp(ctx, 24));
+        et.setBackground(bg);
+        int h = UiStyles.dp(ctx, 16);
+        et.setPadding(h, 0, h, 0);
     }
 }
