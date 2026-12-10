@@ -7,6 +7,7 @@ import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -23,8 +24,7 @@ public class SectionsScreen extends BaseScreen {
     private final AppHost host;
     private final SelectionTracker sel = new SelectionTracker();
     private final LinearLayout root;
-    private final EditText titleIn;
-    private final EditText descIn;
+    private PopupWindow createPopup;
     private final BaseAdapter adapter;
     private String editingId;
     private EditText editTitle;
@@ -38,39 +38,14 @@ public class SectionsScreen extends BaseScreen {
         ListView list = UiStyles.makeListView(ctx, host.popup());
         adapter = new SectionAdapter();
         list.setAdapter(adapter);
-        root.addView(list, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        View div = new View(ctx);
-        div.setBackgroundColor(0xFF272B33);
-        root.addView(div, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
-        LinearLayout form = new LinearLayout(ctx);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setBackgroundColor(0xFF14161A);
-        int p = UiStyles.dp(ctx, 8);
-        form.setPadding(p, p, p, p);
-        titleIn = UiStyles.makeInput(ctx, "Новый раздел");
-        descIn = UiStyles.makeInput(ctx, "Описание");
-        Limits.apply(titleIn, Limits.SECTION_TITLE);
-        Limits.apply(descIn, Limits.SECTION_DESC);
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(titleIn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView addBtn = UiStyles.makeActionText(ctx, "Создать", 0xFFFF7A1A);
-        addBtn.setOnClickListener(new View.OnClickListener() {
+        EmptySpaceTrigger.bind(list, new EmptySpaceTrigger.Listener() {
             @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                createSection();
+            public void onEmptyContext(View v, int rawX, int rawY) {
+                openEmptyMenu(v, rawX, rawY);
             }
         });
-        row.addView(addBtn);
-        form.addView(row);
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dp.topMargin = UiStyles.dp(ctx, 6);
-        form.addView(descIn, dp);
-        root.addView(form);
+        root.addView(list, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
     @Override
     public View getView() {
@@ -81,6 +56,10 @@ public class SectionsScreen extends BaseScreen {
     public boolean onEscapeOrBack() {
         if (host.popup().isShowing()) {
             host.popup().dismiss();
+            return true;
+        }
+        if (createPopup != null && createPopup.isShowing()) {
+            createPopup.dismiss();
             return true;
         }
         if (editingId != null) {
@@ -96,18 +75,35 @@ public class SectionsScreen extends BaseScreen {
         return false;
     }
 
-    private void createSection() {
-        String title = Limits.clamp(titleIn.getText().toString(), Limits.SECTION_TITLE);
-        if (title.isEmpty()) {
-            return;
-        }
-        String desc = Limits.clamp(descIn.getText().toString(), Limits.SECTION_DESC);
-        host.store().sections.add(new Section(AtomicFileIo.newId(), title, desc));
-        if (saveIndex()) {
-            titleIn.setText("");
-            descIn.setText("");
-            adapter.notifyDataSetChanged();
-        }
+    private void openEmptyMenu(final View anchor, int rawX, int rawY) {
+        List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
+        acts.add(new ContextPopup.Action("new", "Новый раздел", false));
+        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+            @Override
+            public void onAction(String actionId) {
+                if ("new".equals(actionId)) {
+                    openCreatePopup(anchor);
+                }
+            }
+        });
+    }
+
+    private void openCreatePopup(View anchor) {
+        createPopup = CreatePopup.show(ctx, anchor, "Новый раздел",
+            Limits.SECTION_TITLE, true, new CreatePopup.OnCreateListener() {
+                @Override
+                public void onCreate(String rawTitle, String rawDesc) {
+                    String title = Limits.clamp(rawTitle, Limits.SECTION_TITLE);
+                    if (title.isEmpty()) {
+                        return;
+                    }
+                    String desc = Limits.clamp(rawDesc, Limits.SECTION_DESC);
+                    host.store().sections.add(new Section(AtomicFileIo.newId(), title, desc));
+                    if (saveIndex()) {
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+            });
     }
 
     private boolean saveIndex() {
@@ -175,7 +171,7 @@ public class SectionsScreen extends BaseScreen {
         if (editingId != null) {
             saveEdit();
         } else {
-            createSection();
+            openCreatePopup(root);
         }
     }
 
