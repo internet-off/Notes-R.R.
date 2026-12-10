@@ -25,7 +25,7 @@ public final class CreatePopup {
     public static PopupWindow show(Context ctx, View anchor, String titleHint,
             int titleLimit, boolean withDesc, final OnCreateListener listener) {
         FrameLayout backdrop = new FrameLayout(ctx);
-        backdrop.setBackgroundColor(0xBD000000);
+        backdrop.setBackgroundColor(0x2EFFFFFF);
 
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -34,7 +34,7 @@ public final class CreatePopup {
         box.setPadding(p, p, p, UiStyles.dp(ctx, 8));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF000000);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF333333);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0x55FFFFFF);
         bg.setCornerRadius(UiStyles.dp(ctx, 14));
         box.setBackground(bg);
 

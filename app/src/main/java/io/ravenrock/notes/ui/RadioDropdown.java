@@ -30,14 +30,14 @@ public final class RadioDropdown {
         final List<View> dots = new ArrayList<View>();
 
         FrameLayout backdrop = new FrameLayout(ctx);
-        backdrop.setBackgroundColor(0xBD000000);
+        backdrop.setBackgroundColor(0x2EFFFFFF);
 
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClickable(true);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF000000);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF333333);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0x55FFFFFF);
         bg.setCornerRadius(UiStyles.dp(ctx, 14));
         box.setBackground(bg);
 
