@@ -216,6 +216,7 @@ public class MainActivity extends Activity implements AppHost {
     public void pickFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.setType("*/*");
         startActivityForResult(intent, REQ_PICK_FILE);
     }
@@ -250,11 +251,25 @@ public class MainActivity extends Activity implements AppHost {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+        if (resultCode != RESULT_OK || data == null) {
             return;
         }
         if (requestCode == REQ_PICK_FILE && current != null) {
-            current.onFilePicked(data.getData());
+            java.util.List<android.net.Uri> uris = new java.util.ArrayList<android.net.Uri>();
+            android.content.ClipData clip = data.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    android.net.Uri u = clip.getItemAt(i).getUri();
+                    if (u != null) {
+                        uris.add(u);
+                    }
+                }
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            if (!uris.isEmpty()) {
+                current.onFilesPicked(uris);
+            }
         } else if (requestCode == REQ_EXPORT_ZIP && pendingExport != null) {
             ArchiveCallback.ExportWriter w = pendingExport;
             pendingExport = null;
