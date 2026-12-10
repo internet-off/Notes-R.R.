@@ -7,8 +7,11 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -17,8 +20,11 @@ import java.util.List;
 import android.text.TextUtils;
 
 import io.ravenrock.notes.R;
+import java.util.Locale;
+
 import io.ravenrock.notes.model.Attachment;
 import io.ravenrock.notes.store.AudioPlayerService;
+import io.ravenrock.notes.store.AudioTrack;
 import io.ravenrock.notes.model.Message;
 
 public final class MessageBubble {
@@ -268,5 +274,81 @@ public final class MessageBubble {
             });
             parent.addView(row);
         }
+    }
+
+    private static void addInlineScrubber(Context ctx, final LinearLayout container, final String trackId) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(UiStyles.dp(ctx, 6), 0, UiStyles.dp(ctx, 4), UiStyles.dp(ctx, 4));
+        final SeekBar sb = new SeekBar(ctx);
+        sb.setMax(1000);
+        final TextView timer = new TextView(ctx);
+        timer.setTextColor(0xFF8F96A3);
+        timer.setTextSize(11f);
+        timer.setPadding(UiStyles.dp(ctx, 6), 0, 0, 0);
+        final boolean[] seeking = new boolean[]{false};
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (fromUser) {
+                    int dur = AudioPlayerService.getDurationMs();
+                    if (dur > 0) timer.setText(fmtTime((int) ((long) dur * progress / 1000L)) + " / " + fmtTime(dur));
+                }
+            }
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) { seeking[0] = true; }
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+                seeking[0] = false;
+                int dur = AudioPlayerService.getDurationMs();
+                if (dur > 0) AudioPlayerService.seekTo((int) ((long) dur * bar.getProgress() / 1000L));
+            }
+        });
+        row.addView(sb, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(timer);
+        container.addView(row);
+        final Handler h = new Handler(Looper.getMainLooper());
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!container.isAttachedToWindow()) return;
+                AudioTrack cur = AudioPlayerService.getCurrentTrack();
+                if (cur == null || !cur.attachment.id.equals(trackId)) return;
+                int dur = AudioPlayerService.getDurationMs(), pos = AudioPlayerService.getPositionMs();
+                if (dur > 0) {
+                    if (!seeking[0]) sb.setProgress((int) ((long) pos * 1000L / dur));
+                    timer.setText(fmtTime(pos) + " / " + fmtTime(dur));
+                }
+                h.postDelayed(this, 400);
+            }
+        });
+    }
+
+    private static String fileExt(String name) {
+        if (name == null) return "FILE";
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) return "FILE";
+        String ext = name.substring(dot + 1).toUpperCase(Locale.US);
+        return ext.length() > 4 ? ext.substring(0, 4) : ext;
+    }
+
+    private static int extColor(String ext) {
+        if ("PDF".equals(ext)) return 0xFFD94A38;
+        if ("ZIP".equals(ext) || "RAR".equals(ext) || "7Z".equals(ext)) return 0xFFB87A1E;
+        if ("APK".equals(ext)) return 0xFF2E8B57;
+        if ("TXT".equals(ext) || "MD".equals(ext) || "DOC".equals(ext) || "DOCX".equals(ext)) return 0xFF2B6CB0;
+        return 0xFF3A4150;
+    }
+
+    private static String fmtSize(long bytes) {
+        if (bytes < 1024) return bytes + " Б";
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f КБ", bytes / 1024.0);
+        return String.format(Locale.US, "%.1f МБ", bytes / (1024.0 * 1024.0));
+    }
+
+    private static String fmtTime(int ms) {
+        int sec = Math.max(0, ms / 1000);
+        return String.format(Locale.US, "%d:%02d", sec / 60, sec % 60);
     }
 }
