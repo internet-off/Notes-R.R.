@@ -106,6 +106,8 @@ public final class MessageBubble {
         gp.rightMargin = UiStyles.dp(ctx, 8);
         wrap.addView(badge, gp);
         return wrap;
+    }
+
     private static void addImageGrid(Context ctx, AppHost host, LinearLayout parent,
             final String msgId, List<Attachment> imgs, final Callbacks cb) {
         int gap = UiStyles.dp(ctx, 4);
