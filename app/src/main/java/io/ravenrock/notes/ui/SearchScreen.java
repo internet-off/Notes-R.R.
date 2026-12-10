@@ -141,8 +141,8 @@ public class SearchScreen extends BaseScreen {
         query = nextQuery == null ? "" : nextQuery;
         hits.clear();
         hits.addAll(SearchEngine.search(host.store(), query, currentSectionId(), activeTab));
-        boolean emptyPrompt = activeTab == SearchEngine.TAB_ALL && query.trim().isEmpty();
-        hintView.setVisibility(emptyPrompt ? View.VISIBLE : View.GONE);
+        hintView.setVisibility(hits.isEmpty() ? View.VISIBLE : View.GONE);
+        hintView.setText("Ничего не найдено");
         adapter.notifyDataSetChanged();
     }
 

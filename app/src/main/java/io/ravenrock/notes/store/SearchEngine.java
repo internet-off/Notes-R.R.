@@ -61,9 +61,7 @@ public final class SearchEngine {
             String sectionFilterId, int tab) {
         List<Hit> out = new ArrayList<Hit>();
         String q = rawQuery == null ? "" : rawQuery.trim().toLowerCase(RU);
-        if (tab == TAB_ALL && q.isEmpty()) {
-            return out;
-        }
+
         boolean hasSecFilter = sectionFilterId != null && !sectionFilterId.isEmpty();
         if (tab == TAB_ALL) {
             for (int i = 0; i < store.sections.size(); i++) {
@@ -71,7 +69,7 @@ public final class SearchEngine {
                 if (hasSecFilter && !sectionFilterId.equals(s.id)) {
                     continue;
                 }
-                if (contains(s.title, q) || contains(s.description, q)) {
+                if (q.isEmpty() || contains(s.title, q) || contains(s.description, q)) {
                     out.add(new Hit(KIND_SECTION, s.id, null, null,
                         s.title, snippet(s.description, q), 0L, null, null));
                 }
@@ -82,7 +80,7 @@ public final class SearchEngine {
             if (hasSecFilter && !sectionFilterId.equals(b.sectionId)) {
                 continue;
             }
-            if (tab == TAB_ALL && contains(b.title, q)) {
+            if (tab == TAB_ALL && (q.isEmpty() || contains(b.title, q))) {
                 out.add(new Hit(KIND_BRANCH, b.sectionId, b.id, null,
                     b.title, sectionTitle(store, b.sectionId), 0L, null, null));
             }
@@ -113,9 +111,13 @@ public final class SearchEngine {
             Message m = msgs.get(i);
             if (tab == TAB_ALL) {
                 String matchedFile = findFileMatch(m, q);
-                boolean textHit = contains(m.text, q);
-                if (textHit || matchedFile != null) {
-                    String sub = textHit ? snippet(m.text, q) : matchedFile;
+                boolean textHit = !q.isEmpty() && contains(m.text, q);
+                if (q.isEmpty() || textHit || matchedFile != null) {
+                    String sub = (q.isEmpty() || textHit)
+                        ? snippet(m.text, q) : matchedFile;
+                    if (sub.isEmpty() && m.attachments != null && !m.attachments.isEmpty()) {
+                        sub = m.attachments.get(0).name;
+                    }
                     out.add(new Hit(KIND_MESSAGE, b.sectionId, b.id, m.id,
                         b.title, sub, m.createdAt, null, null));
                 }
