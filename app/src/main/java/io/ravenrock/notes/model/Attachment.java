@@ -28,4 +28,11 @@ public class Attachment {
     public boolean isImage() {
         return mime != null && mime.startsWith("image/");
     }
+
+    public boolean isText() {
+        if (mime != null && mime.toLowerCase(Locale.US).startsWith("text/")) return true;
+        String n = name == null ? "" : name.toLowerCase(Locale.US);
+        return n.endsWith(".txt") || n.endsWith(".md") || n.endsWith(".log")
+            || n.endsWith(".csv") || n.endsWith(".json") || n.endsWith(".xml");
+    }
 }
