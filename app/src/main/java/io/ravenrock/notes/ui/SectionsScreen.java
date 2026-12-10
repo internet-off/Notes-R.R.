@@ -10,10 +10,14 @@ import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 import io.ravenrock.notes.model.Section;
+import io.ravenrock.notes.store.ArchiveImporter;
+import io.ravenrock.notes.store.ArchiveStore;
 import io.ravenrock.notes.store.AtomicFileIo;
 import io.ravenrock.notes.store.Limits;
 import io.ravenrock.notes.store.ListOps;
@@ -68,8 +72,7 @@ public class SectionsScreen extends BaseScreen {
             return true;
         }
         if (sel.isActive()) {
-            sel.clear();
-            adapter.notifyDataSetChanged();
+            clearSelection();
             return true;
         }
         return false;
@@ -78,11 +81,20 @@ public class SectionsScreen extends BaseScreen {
     private void openEmptyMenu(final View anchor, int rawX, int rawY) {
         List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
         acts.add(new ContextPopup.Action("new", "Новый раздел", false));
+        acts.add(new ContextPopup.Action("import", "Импорт", false));
         host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
             @Override
             public void onAction(String actionId) {
                 if ("new".equals(actionId)) {
                     openCreatePopup(anchor);
+                } else if ("import".equals(actionId)) {
+                    host.importArchive(new ArchiveCallback.ImportReader() {
+                        @Override
+                        public void readFrom(InputStream in) throws Exception {
+                            ArchiveImporter.importZip(host.store(), host.files(), in, null, null);
+                            adapter.notifyDataSetChanged();
+                        }
+                    });
                 }
             }
         });
@@ -124,7 +136,7 @@ public class SectionsScreen extends BaseScreen {
             ids.add(host.store().sections.get(i).id);
         }
         sel.selectAll(ids);
-        adapter.notifyDataSetChanged();
+        refreshSelection();
     }
 
     @Override
@@ -145,8 +157,7 @@ public class SectionsScreen extends BaseScreen {
             return;
         }
         editingId = sel.getOrderedIds().get(0);
-        sel.clear();
-        adapter.notifyDataSetChanged();
+        clearSelection();
     }
     @Override
     public void onTrashSelected() {
@@ -161,9 +172,8 @@ public class SectionsScreen extends BaseScreen {
                 TrashOps.trashSection(host.store(), host.store().sections.get(idx), now);
             }
         }
-        sel.clear();
+        clearSelection();
         saveIndex();
-        adapter.notifyDataSetChanged();
     }
 
     @Override
@@ -213,11 +223,37 @@ public class SectionsScreen extends BaseScreen {
         return n;
     }
 
-    private void openMenu(View anchor, int rawX, int rawY, String id) {
-        if (!sel.isSelected(id)) {
-            sel.clear();
-            sel.ensureSelected(id);
-            adapter.notifyDataSetChanged();
+    private void clearSelection() {
+        sel.clear();
+        host.selectionBar().hide();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void exportSelected() {
+        final List<Section> picked = new ArrayList<Section>();
+        List<String> ids = sel.getOrderedIds();
+        for (int i = 0; i < ids.size(); i++) {
+            int idx = indexOfId(ids.get(i));
+            if (idx >= 0) {
+                picked.add(host.store().sections.get(idx));
+            }
+        }
+        if (picked.isEmpty()) {
+            return;
+        }
+        host.exportArchive("sections.rrnotes", new ArchiveCallback.ExportWriter() {
+            @Override
+            public void writeTo(OutputStream out) throws Exception {
+                ArchiveStore.exportSections(host.store(), host.files(), picked, out);
+            }
+        });
+    }
+
+    private void refreshSelection() {
+        adapter.notifyDataSetChanged();
+        if (!sel.isActive()) {
+            host.selectionBar().hide();
+            return;
         }
         List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
         if (sel.count() == 1) {
@@ -230,12 +266,17 @@ public class SectionsScreen extends BaseScreen {
             }
             acts.add(new ContextPopup.Action("edit", "Править", false));
         }
+        acts.add(new ContextPopup.Action("export", "Экспорт", false));
         acts.add(new ContextPopup.Action("trash", "В корзину", true));
         if (sel.count() < host.store().sections.size()) {
             acts.add(new ContextPopup.Action("all", "Выбрать все", false));
         }
-        acts.add(new ContextPopup.Action("clear", "Снять выбор", false));
-        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+        host.selectionBar().show(sel.count(), acts, new Runnable() {
+            @Override
+            public void run() {
+                clearSelection();
+            }
+        }, new ContextPopup.OnActionListener() {
             @Override
             public void onAction(String actionId) {
                 if ("up".equals(actionId)) {
@@ -244,17 +285,17 @@ public class SectionsScreen extends BaseScreen {
                     onMoveStep(1);
                 } else if ("edit".equals(actionId)) {
                     onEditSelected();
+                } else if ("export".equals(actionId)) {
+                    exportSelected();
                 } else if ("trash".equals(actionId)) {
                     onTrashSelected();
                 } else if ("all".equals(actionId)) {
                     onSelectAll();
-                } else if ("clear".equals(actionId)) {
-                    sel.clear();
-                    adapter.notifyDataSetChanged();
                 }
             }
         });
     }
+
     private class SectionAdapter extends BaseAdapter {
         @Override
         public int getCount() {
@@ -347,7 +388,7 @@ public class SectionsScreen extends BaseScreen {
                 public void onTap(View v) {
                     if (sel.isActive()) {
                         sel.toggle(s.id);
-                        adapter.notifyDataSetChanged();
+                        refreshSelection();
                     } else {
                         host.openSection(s.id);
                     }
@@ -355,7 +396,8 @@ public class SectionsScreen extends BaseScreen {
 
                 @Override
                 public void onContext(View v, int rawX, int rawY) {
-                    openMenu(v, rawX, rawY, s.id);
+                    sel.toggle(s.id);
+                    refreshSelection();
                 }
             });
             return card;
