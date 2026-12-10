@@ -1,4 +1,4 @@
-package app.notes.model;
+package io.ravenrock.notes.model;
 
 public class Branch {
     public String id;
