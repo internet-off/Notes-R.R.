@@ -107,7 +107,7 @@ public class BranchesScreen extends BaseScreen {
                         @Override
                         public void readFrom(InputStream in) throws Exception {
                             ArchiveImporter.importZip(host.store(), host.files(), in, sectionId, null);
-                            adapter.notifyDataSetChanged();
+                            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { @Override public void run() { adapter.notifyDataSetChanged(); } });
                         }
                     });
                 }
