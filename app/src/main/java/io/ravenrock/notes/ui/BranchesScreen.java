@@ -11,12 +11,16 @@ import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Branch;
 import io.ravenrock.notes.model.Section;
+import io.ravenrock.notes.store.ArchiveImporter;
+import io.ravenrock.notes.store.ArchiveStore;
 import io.ravenrock.notes.store.AtomicFileIo;
 import io.ravenrock.notes.store.Limits;
 import io.ravenrock.notes.store.ListOps;
@@ -79,8 +83,7 @@ public class BranchesScreen extends BaseScreen {
             return true;
         }
         if (sel.isActive()) {
-            sel.clear();
-            adapter.notifyDataSetChanged();
+            clearSelection();
             return true;
         }
         return false;
@@ -93,11 +96,20 @@ public class BranchesScreen extends BaseScreen {
     private void openEmptyMenu(final View anchor, int rawX, int rawY) {
         List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
         acts.add(new ContextPopup.Action("new", "Новая ветка", false));
+        acts.add(new ContextPopup.Action("import", "Импорт", false));
         host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
             @Override
             public void onAction(String actionId) {
                 if ("new".equals(actionId)) {
                     openCreatePopup(anchor);
+                } else if ("import".equals(actionId)) {
+                    host.importArchive(new ArchiveCallback.ImportReader() {
+                        @Override
+                        public void readFrom(InputStream in) throws Exception {
+                            ArchiveImporter.importZip(host.store(), host.files(), in, sectionId, null);
+                            adapter.notifyDataSetChanged();
+                        }
+                    });
                 }
             }
         });
@@ -140,7 +152,7 @@ public class BranchesScreen extends BaseScreen {
             ids.add(list.get(i).id);
         }
         sel.selectAll(ids);
-        adapter.notifyDataSetChanged();
+        refreshSelection();
     }
 
     @Override
@@ -161,8 +173,7 @@ public class BranchesScreen extends BaseScreen {
             return;
         }
         editingId = sel.getOrderedIds().get(0);
-        sel.clear();
-        adapter.notifyDataSetChanged();
+        clearSelection();
     }
 
     @Override
@@ -205,9 +216,8 @@ public class BranchesScreen extends BaseScreen {
                 TrashOps.trashBranch(host.store(), b, secTitle, now);
             }
         }
-        sel.clear();
+        clearSelection();
         saveIndex();
-        adapter.notifyDataSetChanged();
     }
 
     private void showMovePicker() {
@@ -232,9 +242,8 @@ public class BranchesScreen extends BaseScreen {
                             ListOps.moveBranchToSection(host.store().branches, b, dstId);
                         }
                     }
-                    sel.clear();
+                    clearSelection();
                     saveIndex();
-                    adapter.notifyDataSetChanged();
                 }
             });
     }
@@ -247,15 +256,40 @@ public class BranchesScreen extends BaseScreen {
                 ListOps.togglePin(host.store().branches, b);
             }
         }
-        sel.clear();
+        clearSelection();
         saveIndex();
+    }
+    private void clearSelection() {
+        sel.clear();
+        host.selectionBar().hide();
         adapter.notifyDataSetChanged();
     }
-    private void openMenu(View anchor, int rawX, int rawY, String id) {
-        if (!sel.isSelected(id)) {
-            sel.clear();
-            sel.ensureSelected(id);
-            adapter.notifyDataSetChanged();
+
+    private void exportSelected() {
+        final List<Branch> picked = new ArrayList<Branch>();
+        List<String> ids = sel.getOrderedIds();
+        for (int i = 0; i < ids.size(); i++) {
+            Branch b = TrashRestore.findBranch(host.store(), ids.get(i));
+            if (b != null) {
+                picked.add(b);
+            }
+        }
+        if (picked.isEmpty()) {
+            return;
+        }
+        host.exportArchive("branches.rrnotes", new ArchiveCallback.ExportWriter() {
+            @Override
+            public void writeTo(OutputStream out) throws Exception {
+                ArchiveStore.exportBranches(host.store(), host.files(), picked, out);
+            }
+        });
+    }
+
+    private void refreshSelection() {
+        adapter.notifyDataSetChanged();
+        if (!sel.isActive()) {
+            host.selectionBar().hide();
+            return;
         }
         List<Branch> vis = visible();
         List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
@@ -277,12 +311,17 @@ public class BranchesScreen extends BaseScreen {
         if (host.store().sections.size() > 1) {
             acts.add(new ContextPopup.Action("move", "Перенести", false));
         }
+        acts.add(new ContextPopup.Action("export", "Экспорт", false));
         acts.add(new ContextPopup.Action("trash", "В корзину", true));
         if (sel.count() < vis.size()) {
             acts.add(new ContextPopup.Action("all", "Выбрать все", false));
         }
-        acts.add(new ContextPopup.Action("clear", "Снять выбор", false));
-        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+        host.selectionBar().show(sel.count(), acts, new Runnable() {
+            @Override
+            public void run() {
+                clearSelection();
+            }
+        }, new ContextPopup.OnActionListener() {
             @Override
             public void onAction(String actionId) {
                 if ("up".equals(actionId)) {
@@ -295,13 +334,12 @@ public class BranchesScreen extends BaseScreen {
                     togglePinSelected();
                 } else if ("move".equals(actionId)) {
                     showMovePicker();
+                } else if ("export".equals(actionId)) {
+                    exportSelected();
                 } else if ("trash".equals(actionId)) {
                     onTrashSelected();
                 } else if ("all".equals(actionId)) {
                     onSelectAll();
-                } else if ("clear".equals(actionId)) {
-                    sel.clear();
-                    adapter.notifyDataSetChanged();
                 }
             }
         });
@@ -387,7 +425,7 @@ public class BranchesScreen extends BaseScreen {
                 public void onTap(View v) {
                     if (sel.isActive()) {
                         sel.toggle(b.id);
-                        adapter.notifyDataSetChanged();
+                        refreshSelection();
                     } else {
                         host.openBranch(sectionId, b.id, null);
                     }
@@ -395,7 +433,8 @@ public class BranchesScreen extends BaseScreen {
 
                 @Override
                 public void onContext(View v, int rawX, int rawY) {
-                    openMenu(v, rawX, rawY, b.id);
+                    sel.toggle(b.id);
+                    refreshSelection();
                 }
             });
             return card;
