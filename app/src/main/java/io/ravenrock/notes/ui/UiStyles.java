@@ -1,7 +1,10 @@
 package io.ravenrock.notes.ui;
 
 import android.content.Context;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
@@ -60,8 +63,14 @@ public final class UiStyles {
         et.setHintTextColor(0xFF8F96A3);
         et.setTextColor(0xFFECEEF2);
         et.setTextSize(15f);
-        et.setBackgroundColor(0xFF12141A);
-        int p = dp(ctx, 10);
+        int lineH = Math.max(1, dp(ctx, 1));
+        LayerDrawable ld = new LayerDrawable(new Drawable[]{
+            new ColorDrawable(0xFF222630),
+            new ColorDrawable(0x00000000)
+        });
+        ld.setLayerInset(1, 0, 0, 0, lineH);
+        et.setBackground(ld);
+        int p = dp(ctx, 8);
         et.setPadding(p, p, p, p);
         return et;
     }

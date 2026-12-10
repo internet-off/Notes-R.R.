@@ -1,6 +1,8 @@
 package io.ravenrock.notes.ui;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
@@ -72,8 +74,9 @@ public class MessagesScreen extends BaseScreen {
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackgroundColor(0xFF0A0B0D);
-        int p = UiStyles.dp(ctx, 6);
+        int p = UiStyles.dp(ctx, 8);
         bar.setPadding(p, p, p, p);
         ImageView attach = new ImageView(ctx);
         attach.setImageResource(R.drawable.ic_attach);
@@ -89,8 +92,19 @@ public class MessagesScreen extends BaseScreen {
         });
         bar.addView(attach, new LinearLayout.LayoutParams(sz, sz));
         input = UiStyles.makeInput(ctx, "Сообщение");
-        bar.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView send = UiStyles.makeActionText(ctx, "Отправить", 0xFFFF7A1A);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ip.leftMargin = UiStyles.dp(ctx, 4);
+        ip.rightMargin = UiStyles.dp(ctx, 8);
+        bar.addView(input, ip);
+        ImageView send = new ImageView(ctx);
+        send.setImageResource(R.drawable.ic_send);
+        send.setScaleType(ImageView.ScaleType.CENTER);
+        GradientDrawable sbg = new GradientDrawable();
+        sbg.setShape(GradientDrawable.OVAL);
+        sbg.setColor(0xFFFF7A1A);
+        send.setBackground(sbg);
+        int sendSz = UiStyles.dp(ctx, 44);
         send.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -98,7 +112,7 @@ public class MessagesScreen extends BaseScreen {
                 sendMessage();
             }
         });
-        bar.addView(send);
+        bar.addView(send, new LinearLayout.LayoutParams(sendSz, sendSz));
         root.addView(bar);
         loadInitial(focusMessageId);
     }
