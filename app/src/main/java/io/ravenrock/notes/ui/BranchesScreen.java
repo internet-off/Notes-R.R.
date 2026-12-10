@@ -30,7 +30,7 @@ public class BranchesScreen extends BaseScreen {
     private final SelectionTracker sel = new SelectionTracker();
     private final LinearLayout root;
     private PopupWindow movePopup;
-    private final EditText titleIn;
+    private PopupWindow createPopup;
     private final BaseAdapter adapter;
     private String editingId;
     private EditText editTitle;
@@ -45,32 +45,14 @@ public class BranchesScreen extends BaseScreen {
         ListView list = UiStyles.makeListView(ctx, host.popup());
         adapter = new BranchAdapter();
         list.setAdapter(adapter);
-        root.addView(list, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        View div = new View(ctx);
-        div.setBackgroundColor(0xFF272B33);
-        root.addView(div, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
-
-        LinearLayout form = new LinearLayout(ctx);
-        form.setOrientation(LinearLayout.HORIZONTAL);
-        form.setBackgroundColor(0xFF14161A);
-        int p = UiStyles.dp(ctx, 8);
-        form.setPadding(p, p, p, p);
-        titleIn = UiStyles.makeInput(ctx, "Новая ветка");
-        Limits.apply(titleIn, Limits.BRANCH_TITLE);
-        form.addView(titleIn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView addBtn = UiStyles.makeActionText(ctx, "Создать", 0xFFFF7A1A);
-        addBtn.setOnClickListener(new View.OnClickListener() {
+        EmptySpaceTrigger.bind(list, new EmptySpaceTrigger.Listener() {
             @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                createBranch();
+            public void onEmptyContext(View v, int rawX, int rawY) {
+                openEmptyMenu(v, rawX, rawY);
             }
         });
-        form.addView(addBtn);
-        root.addView(form);
+        root.addView(list, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
     @Override
     public View getView() {
@@ -85,6 +67,10 @@ public class BranchesScreen extends BaseScreen {
         }
         if (movePopup != null && movePopup.isShowing()) {
             movePopup.dismiss();
+            return true;
+        }
+        if (createPopup != null && createPopup.isShowing()) {
+            createPopup.dismiss();
             return true;
         }
         if (editingId != null) {
@@ -104,16 +90,35 @@ public class BranchesScreen extends BaseScreen {
         return ListOps.branchesForSection(host.store().branches, sectionId);
     }
 
-    private void createBranch() {
-        String title = Limits.clamp(titleIn.getText().toString(), Limits.BRANCH_TITLE);
-        if (title.isEmpty()) {
-            return;
-        }
-        host.store().branches.add(new Branch(AtomicFileIo.newId(), sectionId, title, false, 0));
-        if (saveIndex()) {
-            titleIn.setText("");
-            adapter.notifyDataSetChanged();
-        }
+    private void openEmptyMenu(final View anchor, int rawX, int rawY) {
+        List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
+        acts.add(new ContextPopup.Action("new", "Новая ветка", false));
+        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+            @Override
+            public void onAction(String actionId) {
+                if ("new".equals(actionId)) {
+                    openCreatePopup(anchor);
+                }
+            }
+        });
+    }
+
+    private void openCreatePopup(View anchor) {
+        createPopup = CreatePopup.show(ctx, anchor, "Новая ветка",
+            Limits.BRANCH_TITLE, false, new CreatePopup.OnCreateListener() {
+                @Override
+                public void onCreate(String rawTitle, String ignored) {
+                    String title = Limits.clamp(rawTitle, Limits.BRANCH_TITLE);
+                    if (title.isEmpty()) {
+                        return;
+                    }
+                    host.store().branches.add(
+                        new Branch(AtomicFileIo.newId(), sectionId, title, false, 0));
+                    if (saveIndex()) {
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+            });
     }
 
     private boolean saveIndex() {
@@ -165,7 +170,7 @@ public class BranchesScreen extends BaseScreen {
         if (editingId != null) {
             saveEdit();
         } else {
-            createBranch();
+            openCreatePopup(root);
         }
     }
     private void saveEdit() {
@@ -215,7 +220,7 @@ public class BranchesScreen extends BaseScreen {
                 labels.add(s.title);
             }
         }
-        movePopup = RadioDropdown.show(ctx, titleIn, labels, 0,
+        movePopup = RadioDropdown.show(ctx, root, labels, 0,
             new RadioDropdown.OnPickListener() {
                 @Override
                 public void onPick(int index) {
