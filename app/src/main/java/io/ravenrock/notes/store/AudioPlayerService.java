@@ -37,6 +37,8 @@ public class AudioPlayerService extends Service {
     private static int currentIndex = -1;
     private static boolean playing = false;
     private static AttachmentStore fileStore;
+    private static NoteStore noteStore;
+    private static String anchorBranchId;
 
     private MediaPlayer player;
 
@@ -103,16 +105,57 @@ public class AudioPlayerService extends Service {
         }
     }
 
-    public static void startQueue(Context ctx, AttachmentStore files,
-            List<AudioTrack> tracks, int startIdx) {
+    public static void bindStores(NoteStore store, AttachmentStore files) {
+        noteStore = store;
+        fileStore = files;
+    }
+
+    public static void startQueue(Context ctx, NoteStore store, AttachmentStore files,
+            String branchId, List<AudioTrack> tracks, int startIdx) {
         if (tracks == null || tracks.isEmpty()) {
             return;
         }
+        noteStore = store;
         fileStore = files;
+        anchorBranchId = branchId;
         queue.clear();
         queue.addAll(tracks);
         currentIndex = Math.max(0, Math.min(startIdx, queue.size() - 1));
         sendCmd(ctx, "PLAY_INDEX");
+    }
+
+    public static void refreshQueue(Context ctx) {
+        if (noteStore == null) {
+            return;
+        }
+        if (fileStore == null) {
+            fileStore = new AttachmentStore(ctx.getFilesDir());
+        }
+        AudioTrack cur = getCurrentTrack();
+        String curId = cur == null ? null : cur.attachment.id;
+        String startBr = anchorBranchId;
+        if (startBr == null && !noteStore.branches.isEmpty()) {
+            startBr = noteStore.branches.get(0).id;
+        }
+        if (startBr == null) {
+            return;
+        }
+        AudioQueue.Built built = AudioQueue.buildFromBranch(noteStore, fileStore, startBr, curId);
+        queue.clear();
+        queue.addAll(built.tracks);
+        if (queue.isEmpty()) {
+            currentIndex = -1;
+        } else if (curId != null) {
+            currentIndex = built.startIndex;
+        } else if (currentIndex >= queue.size()) {
+            currentIndex = 0;
+        }
+        notifyListeners();
+    }
+
+    public static boolean isCurrentAttachment(String attachmentId) {
+        AudioTrack t = getCurrentTrack();
+        return t != null && t.attachment.id.equals(attachmentId);
     }
 
     public static void playAt(Context ctx, int index) {
@@ -277,11 +320,16 @@ public class AudioPlayerService extends Service {
             .setContentTitle(title)
             .setContentText(sub)
             .setContentIntent(contentPi)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(playing)
-            .addAction(R.drawable.ic_prev, "Пред", prevPi)
-            .addAction(playing ? R.drawable.ic_pause : R.drawable.ic_play,
-                playing ? "Пауза" : "Плей", togglePi)
-            .addAction(R.drawable.ic_next, "След", nextPi);
+            .addAction(new Notification.Action.Builder(R.drawable.ic_prev, "Пред", prevPi).build())
+            .addAction(new Notification.Action.Builder(
+                playing ? R.drawable.ic_pause : R.drawable.ic_play,
+                playing ? "Пауза" : "Плей", togglePi).build())
+            .addAction(new Notification.Action.Builder(R.drawable.ic_next, "След", nextPi).build());
+        if (Build.VERSION.SDK_INT >= 21) {
+            b.setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2));
+        }
 
         Notification notif = b.build();
         if (playing) {
