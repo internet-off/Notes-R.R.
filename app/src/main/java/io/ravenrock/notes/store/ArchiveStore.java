@@ -68,6 +68,71 @@ public final class ArchiveStore {
         writeZip(files, root, attIds, out);
     }
 
+    public static void exportNative(AttachmentStore files,
+            List<Message> messages, OutputStream rawOut) throws IOException {
+        ZipOutputStream zos = new ZipOutputStream(rawOut);
+        Set<String> usedNames = new HashSet<String>();
+        byte[] buf = new byte[8192];
+        try {
+            int msgNum = 1;
+            for (int i = 0; i < messages.size(); i++) {
+                Message m = messages.get(i);
+                if (m.text != null && !m.text.trim().isEmpty()) {
+                    String txtName = uniqueName(usedNames, String.format("msg_%02d.txt", msgNum++));
+                    zos.putNextEntry(new ZipEntry(txtName));
+                    zos.write(m.text.getBytes(UTF8));
+                    zos.closeEntry();
+                }
+                if (m.attachments != null) {
+                    for (int j = 0; j < m.attachments.size(); j++) {
+                        Attachment a = m.attachments.get(j);
+                        if (a == null || a.id == null) {
+                            continue;
+                        }
+                        File f = files.fileFor(a.id);
+                        if (!f.exists()) {
+                            continue;
+                        }
+                        String rawName = (a.name == null || a.name.trim().isEmpty())
+                            ? ("file_" + a.id) : a.name.trim();
+                        String entryName = uniqueName(usedNames, rawName);
+                        zos.putNextEntry(new ZipEntry(entryName));
+                        FileInputStream in = new FileInputStream(f);
+                        try {
+                            int n;
+                            while ((n = in.read(buf)) != -1) {
+                                zos.write(buf, 0, n);
+                            }
+                        } finally {
+                            in.close();
+                        }
+                        zos.closeEntry();
+                    }
+                }
+            }
+        } finally {
+            zos.close();
+        }
+    }
+
+    private static String uniqueName(Set<String> used, String desired) {
+        String clean = desired.replace('/', '_').replace('\\', '_');
+        if (used.add(clean)) {
+            return clean;
+        }
+        int dot = clean.lastIndexOf('.');
+        String base = dot > 0 ? clean.substring(0, dot) : clean;
+        String ext = dot > 0 ? clean.substring(dot) : "";
+        int k = 2;
+        while (true) {
+            String candidate = base + "_" + k + ext;
+            if (used.add(candidate)) {
+                return candidate;
+            }
+            k++;
+        }
+    }
+
     public static void exportMessages(AttachmentStore files,
             List<Message> messages, OutputStream out) throws IOException, JSONException {
         JSONObject root = new JSONObject();

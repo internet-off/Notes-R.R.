@@ -112,6 +112,18 @@ public class MainActivity extends Activity implements AppHost {
                 openSettings();
             }
         });
+        searchInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (current instanceof SearchScreen) {
+                    ((SearchScreen) current).runSearch(s.toString());
+                }
+            }
+            @Override
+            public void afterTextChanged(android.text.Editable s) {}
+        });
         searchInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
