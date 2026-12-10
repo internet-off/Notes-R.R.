@@ -72,20 +72,39 @@ public class AudioDrawerOverlay extends FrameLayout implements AudioPlayerServic
         int p = UiStyles.dp(ctx, 12);
         playerBox.setPadding(p, p, p, p);
 
+        LinearLayout headRow = new LinearLayout(ctx);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titleCol = new LinearLayout(ctx);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+
         nowTitle = new TextView(ctx);
         nowTitle.setText("Очередь пуста");
         nowTitle.setTextColor(0xFFECEEF2);
         nowTitle.setTextSize(15f);
         nowTitle.setSingleLine(true);
         nowTitle.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        playerBox.addView(nowTitle);
+        titleCol.addView(nowTitle);
 
         nowSub = new TextView(ctx);
         nowSub.setTextColor(0xFF8F96A3);
         nowSub.setTextSize(12f);
         nowSub.setSingleLine(true);
         nowSub.setEllipsize(TextUtils.TruncateAt.END);
-        playerBox.addView(nowSub);
+        titleCol.addView(nowSub);
+        headRow.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView refreshBtn = makeCtrlBtn(ctx, R.drawable.ic_refresh, new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Motion.spring(v);
+                AudioPlayerService.refreshQueue(ctx);
+                onAudioStateChanged();
+            }
+        });
+        int rsz = UiStyles.dp(ctx, 40);
+        headRow.addView(refreshBtn, new LinearLayout.LayoutParams(rsz, rsz));
+        playerBox.addView(headRow);
 
         seekBar = new SeekBar(ctx);
         seekBar.setMax(1000);

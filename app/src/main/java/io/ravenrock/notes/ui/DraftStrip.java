@@ -61,16 +61,41 @@ public final class DraftStrip {
                 tile.addView(iv, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             } else {
+                LinearLayout col = new LinearLayout(ctx);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.setGravity(Gravity.CENTER);
+                int tp = UiStyles.dp(ctx, 5);
+                col.setPadding(tp, UiStyles.dp(ctx, 10), tp, tp);
+                String ext = "FILE";
+                int dot = a.name != null ? a.name.lastIndexOf('.') : -1;
+                if (dot >= 0 && dot < a.name.length() - 1) {
+                    ext = a.name.substring(dot + 1).toUpperCase(java.util.Locale.US);
+                    if (ext.length() > 4) ext = ext.substring(0, 4);
+                }
+                TextView tag = new TextView(ctx);
+                tag.setText(ext);
+                tag.setTextColor(0xFFFFFFFF);
+                tag.setTextSize(10f);
+                tag.setGravity(Gravity.CENTER);
+                GradientDrawable tb = new GradientDrawable();
+                tb.setColor(a.isAudio() ? 0xFFFF7A1A : 0xFF2B6CB0);
+                tb.setCornerRadius(UiStyles.dp(ctx, 5));
+                tag.setBackground(tb);
+                tag.setPadding(UiStyles.dp(ctx, 5), UiStyles.dp(ctx, 1), UiStyles.dp(ctx, 5), UiStyles.dp(ctx, 1));
+                col.addView(tag, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 TextView name = new TextView(ctx);
                 name.setText(a.name);
                 name.setTextColor(0xFFECEEF2);
-                name.setTextSize(11f);
-                name.setMaxLines(3);
+                name.setTextSize(10f);
+                name.setMaxLines(2);
                 name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 name.setGravity(Gravity.CENTER);
-                int tp = UiStyles.dp(ctx, 4);
-                name.setPadding(tp, UiStyles.dp(ctx, 14), tp, tp);
-                tile.addView(name, new FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                np.topMargin = UiStyles.dp(ctx, 4);
+                col.addView(name, np);
+                tile.addView(col, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
 
