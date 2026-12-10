@@ -14,6 +14,8 @@ import android.widget.PopupWindow;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -24,6 +26,8 @@ import io.ravenrock.notes.model.Attachment;
 import io.ravenrock.notes.model.Branch;
 import io.ravenrock.notes.model.Section;
 import io.ravenrock.notes.model.Message;
+import io.ravenrock.notes.store.ArchiveImporter;
+import io.ravenrock.notes.store.ArchiveStore;
 import io.ravenrock.notes.store.AtomicFileIo;
 import io.ravenrock.notes.store.ListOps;
 import io.ravenrock.notes.store.MessageOps;
@@ -62,6 +66,12 @@ public class MessagesScreen extends BaseScreen {
         listView = UiStyles.makeListView(ctx, host.popup());
         adapter = new MessageAdapter();
         listView.setAdapter(adapter);
+        EmptySpaceTrigger.bind(listView, new EmptySpaceTrigger.Listener() {
+            @Override
+            public void onEmptyContext(View v, int rawX, int rawY) {
+                openEmptyMenu(v, rawX, rawY);
+            }
+        });
         root.addView(listView, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         draftStrip = new LinearLayout(ctx);
@@ -158,8 +168,7 @@ public class MessagesScreen extends BaseScreen {
             return true;
         }
         if (sel.isActive()) {
-            sel.clear();
-            adapter.notifyDataSetChanged();
+            clearSelection();
             return true;
         }
         return false;
@@ -242,7 +251,7 @@ public class MessagesScreen extends BaseScreen {
             ids.add(messages.get(i).id);
         }
         sel.selectAll(ids);
-        adapter.notifyDataSetChanged();
+        refreshSelection();
     }
 
     @Override
@@ -273,8 +282,7 @@ public class MessagesScreen extends BaseScreen {
         editingId = sel.getOrderedIds().get(0);
         editNewFiles.clear();
         editDropIds.clear();
-        sel.clear();
-        adapter.notifyDataSetChanged();
+        clearSelection();
     }
 
     @Override
@@ -328,9 +336,8 @@ public class MessagesScreen extends BaseScreen {
 
     private void mergeSelected() {
         if (MessageOps.merge(messages, sel.getOrderedIds(), System.currentTimeMillis())) {
-            sel.clear();
+            clearSelection();
             saveAll();
-            adapter.notifyDataSetChanged();
         }
     }
 
@@ -386,9 +393,8 @@ public class MessagesScreen extends BaseScreen {
             List<Message> moved = MessageOps.extract(messages, sel.getOrderedIds());
             dst.addAll(moved);
             host.store().saveBranch(targetBranchId, dst);
-            sel.clear();
+            clearSelection();
             saveAll();
-            adapter.notifyDataSetChanged();
         } catch (Exception e) {
             host.showError("Ошибка переноса: " + e.getMessage());
         }
@@ -428,11 +434,49 @@ public class MessagesScreen extends BaseScreen {
         host.openImageOverlay(gallery, start);
     }
 
-    private void openMenu(View anchor, int rawX, int rawY, String id) {
-        if (!sel.isSelected(id)) {
-            sel.clear();
-            sel.ensureSelected(id);
-            adapter.notifyDataSetChanged();
+    private void clearSelection() {
+        sel.clear();
+        host.selectionBar().hide();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void openEmptyMenu(View anchor, int rawX, int rawY) {
+        List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
+        acts.add(new ContextPopup.Action("import", "Импорт", false));
+        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+            @Override
+            public void onAction(String actionId) {
+                if ("import".equals(actionId)) {
+                    host.importArchive(new ArchiveCallback.ImportReader() {
+                        @Override
+                        public void readFrom(InputStream in) throws Exception {
+                            ArchiveImporter.importZip(host.store(), host.files(), in, sectionId, branchId);
+                            loadInitial(null);
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    private void exportSelected() {
+        final List<Message> picked = MessageOps.pickInOrder(messages, sel.getOrderedIds());
+        if (picked.isEmpty()) {
+            return;
+        }
+        host.exportArchive("messages.rrnotes", new ArchiveCallback.ExportWriter() {
+            @Override
+            public void writeTo(OutputStream out) throws Exception {
+                ArchiveStore.exportMessages(host.files(), picked, out);
+            }
+        });
+    }
+
+    private void refreshSelection() {
+        adapter.notifyDataSetChanged();
+        if (!sel.isActive()) {
+            host.selectionBar().hide();
+            return;
         }
         List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
         if (sel.count() == 1) {
@@ -455,12 +499,17 @@ public class MessagesScreen extends BaseScreen {
         if (host.store().branches.size() > 1) {
             acts.add(new ContextPopup.Action("move", "Перенести", false));
         }
+        acts.add(new ContextPopup.Action("export", "Экспорт", false));
         acts.add(new ContextPopup.Action("trash", "В корзину", true));
         if (sel.count() < messages.size()) {
             acts.add(new ContextPopup.Action("all", "Выбрать все", false));
         }
-        acts.add(new ContextPopup.Action("clear", "Снять выбор", false));
-        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+        host.selectionBar().show(sel.count(), acts, new Runnable() {
+            @Override
+            public void run() {
+                clearSelection();
+            }
+        }, new ContextPopup.OnActionListener() {
             @Override
             public void onAction(String actionId) {
                 if ("up".equals(actionId)) {
@@ -475,17 +524,17 @@ public class MessagesScreen extends BaseScreen {
                     mergeSelected();
                 } else if ("move".equals(actionId)) {
                     showMovePicker();
+                } else if ("export".equals(actionId)) {
+                    exportSelected();
                 } else if ("trash".equals(actionId)) {
                     onTrashSelected();
                 } else if ("all".equals(actionId)) {
                     onSelectAll();
-                } else if ("clear".equals(actionId)) {
-                    sel.clear();
-                    adapter.notifyDataSetChanged();
                 }
             }
         });
     }
+
     private class MessageAdapter extends BaseAdapter {
         @Override
         public int getCount() {
@@ -524,12 +573,13 @@ public class MessagesScreen extends BaseScreen {
                     @Override
                     public void onToggleSelect(String messageId) {
                         sel.toggle(messageId);
-                        adapter.notifyDataSetChanged();
+                        refreshSelection();
                     }
 
                     @Override
                     public void onContext(View v, int rawX, int rawY, String messageId) {
-                        openMenu(v, rawX, rawY, messageId);
+                        sel.toggle(messageId);
+                        refreshSelection();
                     }
 
                     @Override
