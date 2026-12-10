@@ -29,13 +29,16 @@ import io.ravenrock.notes.model.Message;
 import io.ravenrock.notes.store.ArchiveImporter;
 import io.ravenrock.notes.store.ArchiveStore;
 import io.ravenrock.notes.store.AtomicFileIo;
+import io.ravenrock.notes.store.AudioPlayerService;
+import io.ravenrock.notes.store.AudioQueue;
+import io.ravenrock.notes.store.AudioTrack;
 import io.ravenrock.notes.store.ListOps;
 import io.ravenrock.notes.store.MessageOps;
 import io.ravenrock.notes.store.Prefs;
 import io.ravenrock.notes.store.TrashOps;
 import io.ravenrock.notes.store.TrashRestore;
 
-public class MessagesScreen extends BaseScreen {
+public class MessagesScreen extends BaseScreen implements AudioPlayerService.Listener {
     private final Context ctx;
     private final AppHost host;
     private final String sectionId;
@@ -132,11 +135,17 @@ public class MessagesScreen extends BaseScreen {
         capsule.addView(send, new LinearLayout.LayoutParams(sendSz, sendSz));
         barWrap.addView(capsule);
         root.addView(barWrap);
+        AudioPlayerService.addListener(this);
         loadInitial(focusMessageId);
     }
     @Override
     public View getView() {
         return root;
+    }
+
+    @Override
+    public void onAudioStateChanged() {
+        adapter.notifyDataSetChanged();
     }
 
     public void jumpToMessage(String messageId) {
@@ -609,6 +618,18 @@ public class MessagesScreen extends BaseScreen {
                     @Override
                     public void onOpenAttachment(Attachment a) {
                         openAttachment(a);
+                    }
+
+                    @Override
+                    public void onPlayAudio(Attachment a) {
+                        AudioTrack cur = AudioPlayerService.getCurrentTrack();
+                        if (cur != null && cur.attachment.id.equals(a.id)) {
+                            AudioPlayerService.toggle(ctx);
+                            return;
+                        }
+                        AudioQueue.Built built = AudioQueue.buildFromBranch(
+                            host.store(), host.files(), branchId, a.id);
+                        AudioPlayerService.startQueue(ctx, host.files(), built.tracks, built.startIndex);
                     }
                 });
         }

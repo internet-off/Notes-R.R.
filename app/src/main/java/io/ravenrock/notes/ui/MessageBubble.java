@@ -14,7 +14,11 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
+import android.text.TextUtils;
+
+import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Attachment;
+import io.ravenrock.notes.store.AudioPlayerService;
 import io.ravenrock.notes.model.Message;
 
 public final class MessageBubble {
@@ -23,6 +27,7 @@ public final class MessageBubble {
         void onToggleSelect(String messageId);
         void onContext(View v, int rawX, int rawY, String messageId);
         void onOpenAttachment(Attachment a);
+        void onPlayAudio(Attachment a);
     }
 
     private MessageBubble() {
@@ -159,6 +164,56 @@ public final class MessageBubble {
             final String msgId, List<Attachment> docs, final Callbacks cb) {
         for (int i = 0; i < docs.size(); i++) {
             final Attachment a = docs.get(i);
+            if (a.isAudio()) {
+                LinearLayout audioRow = new LinearLayout(ctx);
+                audioRow.setOrientation(LinearLayout.HORIZONTAL);
+                audioRow.setGravity(Gravity.CENTER_VERTICAL);
+                audioRow.setMinimumHeight(UiStyles.dp(ctx, 44));
+
+                ImageView playBtn = new ImageView(ctx);
+                boolean playingThis = AudioPlayerService.isPlayingAttachment(a.id);
+                playBtn.setImageResource(playingThis ? R.drawable.ic_pause : R.drawable.ic_play);
+                playBtn.setScaleType(ImageView.ScaleType.CENTER);
+                int bsz = UiStyles.dp(ctx, 40);
+                playBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Motion.spring(v);
+                        if (cb.isSelectionActive()) {
+                            cb.onToggleSelect(msgId);
+                        } else {
+                            cb.onPlayAudio(a);
+                        }
+                    }
+                });
+                audioRow.addView(playBtn, new LinearLayout.LayoutParams(bsz, bsz));
+
+                TextView title = new TextView(ctx);
+                title.setText(a.name);
+                title.setTextColor(playingThis ? 0xFFFF7A1A : 0xFFECEEF2);
+                title.setTextSize(14f);
+                title.setSingleLine(true);
+                title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                audioRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                ItemTouchTrigger.bind(audioRow, new ItemTouchTrigger.Listener() {
+                    @Override
+                    public void onTap(View v) {
+                        if (cb.isSelectionActive()) {
+                            cb.onToggleSelect(msgId);
+                        } else {
+                            cb.onPlayAudio(a);
+                        }
+                    }
+
+                    @Override
+                    public void onContext(View v, int rawX, int rawY) {
+                        cb.onContext(v, rawX, rawY, msgId);
+                    }
+                });
+                parent.addView(audioRow);
+                continue;
+            }
             TextView row = UiStyles.makeActionText(ctx, a.name, 0xFFFF7A1A);
             row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             row.setPadding(0, 0, 0, 0);
