@@ -36,6 +36,7 @@ import io.ravenrock.notes.ui.SectionsScreen;
 import io.ravenrock.notes.ui.SelectionBar;
 import io.ravenrock.notes.ui.SettingsScreen;
 import io.ravenrock.notes.ui.TrashScreen;
+import io.ravenrock.notes.ui.TextEditorOverlay;
 import io.ravenrock.notes.ui.ViewerOverlay;
 
 public class MainActivity extends Activity implements AppHost {
