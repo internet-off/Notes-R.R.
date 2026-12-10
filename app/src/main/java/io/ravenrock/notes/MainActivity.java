@@ -63,6 +63,8 @@ public class MainActivity extends Activity implements AppHost {
     private String activeSectionId;
     private ArchiveCallback.ExportWriter pendingExport;
     private ArchiveCallback.ImportReader pendingImport;
+    private String pendingExportName;
+    private boolean dialogOpening;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -304,7 +306,13 @@ public class MainActivity extends Activity implements AppHost {
 
     @Override
     public void exportArchive(String suggestedName, ArchiveCallback.ExportWriter writer) {
+        if (dialogOpening || io.ravenrock.notes.store.TransferService.isBusy()) {
+            showError("Дождитесь завершения текущего экспорта");
+            return;
+        }
+        dialogOpening = true;
         pendingExport = writer;
+        pendingExportName = suggestedName;
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/octet-stream");
@@ -314,6 +322,11 @@ public class MainActivity extends Activity implements AppHost {
 
     @Override
     public void importArchive(ArchiveCallback.ImportReader reader) {
+        if (dialogOpening || io.ravenrock.notes.store.TransferService.isBusy()) {
+            showError("Дождитесь завершения текущего импорта");
+            return;
+        }
+        dialogOpening = true;
         pendingImport = reader;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -324,7 +337,12 @@ public class MainActivity extends Activity implements AppHost {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EXPORT_ZIP || requestCode == REQ_IMPORT_ZIP) {
+            dialogOpening = false;
+        }
         if (resultCode != RESULT_OK || data == null) {
+            if (requestCode == REQ_EXPORT_ZIP) pendingExport = null;
+            if (requestCode == REQ_IMPORT_ZIP) pendingImport = null;
             return;
         }
         if (requestCode == REQ_PICK_FILE && current != null) {
@@ -344,29 +362,40 @@ public class MainActivity extends Activity implements AppHost {
                 current.onFilesPicked(uris);
             }
         } else if (requestCode == REQ_EXPORT_ZIP && pendingExport != null) {
-            ArchiveCallback.ExportWriter w = pendingExport;
+            final ArchiveCallback.ExportWriter w = pendingExport;
+            final String title = "Экспорт: " + (pendingExportName != null ? pendingExportName : "архив");
             pendingExport = null;
-            try {
-                java.io.OutputStream out = getContentResolver().openOutputStream(data.getData());
-                if (out != null) {
-                    w.writeTo(out);
-                }
-            } catch (Exception e) {
-                showError("Ошибка экспорта: " + e.getMessage());
-            }
+            io.ravenrock.notes.store.TransferService.startExport(this, title, data.getData(),
+                new io.ravenrock.notes.store.TransferService.ExportTask() {
+                    @Override
+                    public void run(java.io.OutputStream out) throws Exception { w.writeTo(out); }
+                }, transferCallback());
         } else if (requestCode == REQ_IMPORT_ZIP && pendingImport != null) {
-            ArchiveCallback.ImportReader r = pendingImport;
+            final ArchiveCallback.ImportReader r = pendingImport;
             pendingImport = null;
-            try {
-                java.io.InputStream in = getContentResolver().openInputStream(data.getData());
-                if (in != null) {
-                    r.readFrom(in);
-                }
-            } catch (Exception e) {
-                showError("Ошибка импорта: " + e.getMessage());
-            }
+            io.ravenrock.notes.store.TransferService.startImport(this, "Импорт архива", data.getData(),
+                new io.ravenrock.notes.store.TransferService.ImportTask() {
+                    @Override
+                    public void run(java.io.InputStream in) throws Exception { r.readFrom(in); }
+                }, transferCallback());
         }
     }
+    private io.ravenrock.notes.store.TransferService.Callback transferCallback() {
+        return new io.ravenrock.notes.store.TransferService.Callback() {
+            @Override
+            public void onDone(boolean isImport) {
+                if (isImport) {
+                    refreshTrashCount();
+                    if (current instanceof SectionsScreen) openHome();
+                }
+            }
+            @Override
+            public void onError(String msg) {
+                showError("Ошибка передачи: " + msg);
+            }
+        };
+    }
+
     private boolean stepBack() {
         if (imageOverlay.isOpen()) {
             imageOverlay.hide();
