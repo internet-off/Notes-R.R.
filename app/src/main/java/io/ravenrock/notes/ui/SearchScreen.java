@@ -1,10 +1,8 @@
 package io.ravenrock.notes.ui;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -19,6 +17,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Attachment;
 import io.ravenrock.notes.model.Section;
 import io.ravenrock.notes.store.Prefs;
@@ -177,31 +176,34 @@ public class SearchScreen extends BaseScreen {
             host.openSection(h.sectionId);
             return;
         }
-        if (SearchEngine.KIND_LINK.equals(h.kind) && h.linkUrl != null) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(h.linkUrl));
-                ctx.startActivity(i);
-            } catch (Exception e) {
-                host.showError("Не удалось открыть ссылку");
+        if (SearchEngine.KIND_PHOTO.equals(h.kind) && h.attachment != null) {
+            final List<BranchImage> gallery = new ArrayList<BranchImage>();
+            int startIdx = 0;
+            for (int i = 0; i < hits.size(); i++) {
+                SearchEngine.Hit item = hits.get(i);
+                if (SearchEngine.KIND_PHOTO.equals(item.kind) && item.attachment != null) {
+                    if (item == h) {
+                        startIdx = gallery.size();
+                    }
+                    gallery.add(new BranchImage(item.attachment, item.messageId, gallery.size() + 1));
+                }
             }
-            return;
-        }
-        if (h.attachment != null) {
-            final Attachment target = h.attachment;
-            if (target.isImage() && Prefs.useBuiltinImageViewer(ctx)) {
-                List<BranchImage> one = new ArrayList<BranchImage>();
-                one.add(new BranchImage(target, h.messageId, 1));
-                host.openImageOverlay(one, 0);
+            if (Prefs.useBuiltinImageViewer(ctx)) {
+                host.openImageOverlay(gallery, startIdx);
                 return;
             }
-            FileOpener.open(ctx, target, new FileOpener.ImageFallback() {
+            final int chosenStart = startIdx;
+            FileOpener.open(ctx, h.attachment, new FileOpener.ImageFallback() {
                 @Override
                 public void openImage(Attachment ignored) {
-                    List<BranchImage> one = new ArrayList<BranchImage>();
-                    one.add(new BranchImage(target, h.messageId, 1));
-                    host.openImageOverlay(one, 0);
+                    host.openImageOverlay(gallery, chosenStart);
                 }
             });
+            return;
+        }
+        if (SearchEngine.KIND_FILE.equals(h.kind) || SearchEngine.KIND_LINK.equals(h.kind)) {
+            int startIdx = Math.max(0, hits.indexOf(h));
+            host.openViewerOverlay(new ArrayList<SearchEngine.Hit>(hits), startIdx);
             return;
         }
         host.openBranch(h.sectionId, h.branchId, h.messageId);
@@ -271,7 +273,10 @@ public class SearchScreen extends BaseScreen {
             card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             if (h.messageId != null && (h.attachment != null || h.linkUrl != null)) {
-                TextView jump = UiStyles.makeActionText(ctx, "К смс", 0xFFFF7A1A);
+                ImageView jump = new ImageView(ctx);
+                jump.setImageResource(R.drawable.ic_jump);
+                jump.setScaleType(ImageView.ScaleType.CENTER);
+                int jsz = UiStyles.dp(ctx, 44);
                 jump.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -279,7 +284,7 @@ public class SearchScreen extends BaseScreen {
                         host.openBranch(h.sectionId, h.branchId, h.messageId);
                     }
                 });
-                card.addView(jump);
+                card.addView(jump, new LinearLayout.LayoutParams(jsz, jsz));
             }
 
             card.setOnClickListener(new View.OnClickListener() {
