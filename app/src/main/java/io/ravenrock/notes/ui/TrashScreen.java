@@ -90,8 +90,7 @@ public class TrashScreen extends BaseScreen {
             return true;
         }
         if (sel.isActive()) {
-            sel.clear();
-            adapter.notifyDataSetChanged();
+            clearSelection();
             return true;
         }
         return false;
@@ -103,7 +102,7 @@ public class TrashScreen extends BaseScreen {
             ids.add(host.store().trash.get(i).id);
         }
         sel.selectAll(ids);
-        adapter.notifyDataSetChanged();
+        refreshSelection();
     }
 
     @Override
@@ -147,7 +146,7 @@ public class TrashScreen extends BaseScreen {
                     }
                 }
             }
-            sel.clear();
+            clearSelection();
             panel.setVisibility(View.GONE);
             saveAndRefresh();
         } catch (Exception e) {
@@ -165,7 +164,7 @@ public class TrashScreen extends BaseScreen {
             public void onClick(View v) {
                 Motion.spring(v);
                 TrashRestore.purgeAll(host.store(), host.files());
-                sel.clear();
+                clearSelection();
                 panel.setVisibility(View.GONE);
                 saveAndRefresh();
             }
@@ -197,7 +196,7 @@ public class TrashScreen extends BaseScreen {
                 for (int i = 0; i < items.size(); i++) {
                     TrashRestore.purgeItem(host.store(), host.files(), items.get(i));
                 }
-                sel.clear();
+                clearSelection();
                 panel.setVisibility(View.GONE);
                 saveAndRefresh();
             }
@@ -232,7 +231,7 @@ public class TrashScreen extends BaseScreen {
     private void doRestore(TrashItem item, String secId, String brId) {
         try {
             TrashRestore.restore(host.store(), item, secId, brId);
-            sel.clear();
+            clearSelection();
             panel.setVisibility(View.GONE);
             saveAndRefresh();
         } catch (Exception e) {
@@ -302,11 +301,17 @@ public class TrashScreen extends BaseScreen {
         panel.setVisibility(View.VISIBLE);
     }
 
-    private void openMenu(View anchor, int rawX, int rawY, String id) {
-        if (!sel.isSelected(id)) {
-            sel.clear();
-            sel.ensureSelected(id);
-            adapter.notifyDataSetChanged();
+    private void clearSelection() {
+        sel.clear();
+        host.selectionBar().hide();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void refreshSelection() {
+        adapter.notifyDataSetChanged();
+        if (!sel.isActive()) {
+            host.selectionBar().hide();
+            return;
         }
         List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
         acts.add(new ContextPopup.Action("restore", "Восстановить", false));
@@ -314,8 +319,12 @@ public class TrashScreen extends BaseScreen {
         if (sel.count() < host.store().trash.size()) {
             acts.add(new ContextPopup.Action("all", "Выбрать все", false));
         }
-        acts.add(new ContextPopup.Action("clear", "Снять выбор", false));
-        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+        host.selectionBar().show(sel.count(), acts, new Runnable() {
+            @Override
+            public void run() {
+                clearSelection();
+            }
+        }, new ContextPopup.OnActionListener() {
             @Override
             public void onAction(String actionId) {
                 if ("restore".equals(actionId)) {
@@ -324,13 +333,11 @@ public class TrashScreen extends BaseScreen {
                     onTrashSelected();
                 } else if ("all".equals(actionId)) {
                     onSelectAll();
-                } else if ("clear".equals(actionId)) {
-                    sel.clear();
-                    adapter.notifyDataSetChanged();
                 }
             }
         });
     }
+
     private class TrashAdapter extends BaseAdapter {
         @Override
         public int getCount() {
@@ -377,13 +384,14 @@ public class TrashScreen extends BaseScreen {
                 public void onTap(View v) {
                     if (sel.isActive()) {
                         sel.toggle(item.id);
-                        adapter.notifyDataSetChanged();
+                        refreshSelection();
                     }
                 }
 
                 @Override
                 public void onContext(View v, int rawX, int rawY) {
-                    openMenu(v, rawX, rawY, item.id);
+                    sel.toggle(item.id);
+                    refreshSelection();
                 }
             });
             return card;
