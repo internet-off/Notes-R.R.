@@ -11,6 +11,7 @@ public interface AppHost {
     AttachmentStore files();
     ImageCache images();
     ContextPopup popup();
+    SelectionBar selectionBar();
     void showError(String msg);
     void refreshTrashCount();
     void openTrash();

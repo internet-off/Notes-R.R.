@@ -27,6 +27,7 @@ import io.ravenrock.notes.ui.Screen;
 import io.ravenrock.notes.ui.SearchCapsule;
 import io.ravenrock.notes.ui.SearchScreen;
 import io.ravenrock.notes.ui.SectionsScreen;
+import io.ravenrock.notes.ui.SelectionBar;
 import io.ravenrock.notes.ui.SettingsScreen;
 import io.ravenrock.notes.ui.TrashScreen;
 
@@ -36,6 +37,7 @@ public class MainActivity extends Activity implements AppHost {
     private AttachmentStore attachmentStore;
     private ImageCache imageCache;
     private ContextPopup contextPopup;
+    private SelectionBar selectionBar;
     private FrameLayout container;
     private EditText searchInput;
     private TextView errorBanner;
@@ -52,6 +54,8 @@ public class MainActivity extends Activity implements AppHost {
         attachmentStore = new AttachmentStore(getFilesDir());
         imageCache = new ImageCache();
         contextPopup = new ContextPopup();
+        selectionBar = new SelectionBar(this);
+        ((android.widget.LinearLayout) findViewById(R.id.header_bar).getParent()).addView(selectionBar, 1);
         container = (FrameLayout) findViewById(R.id.screen_container);
         searchInput = (EditText) findViewById(R.id.header_search);
         SearchCapsule.apply(searchInput);
@@ -107,6 +111,7 @@ public class MainActivity extends Activity implements AppHost {
     }
     private void showScreen(Screen next) {
         contextPopup.dismiss();
+        selectionBar.hide();
         View focused = getCurrentFocus();
         if (focused != null) {
             focused.clearFocus();
@@ -168,6 +173,11 @@ public class MainActivity extends Activity implements AppHost {
     @Override
     public ContextPopup popup() {
         return contextPopup;
+    }
+
+    @Override
+    public SelectionBar selectionBar() {
+        return selectionBar;
     }
 
     @Override
