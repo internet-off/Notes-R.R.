@@ -16,7 +16,7 @@
             android:id="@+id/header_bar"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:background="@color/card"
+            android:background="@color/bg"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingLeft="8dp"
@@ -62,10 +62,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/line" />
 
         <TextView
             android:id="@+id/error_banner"
