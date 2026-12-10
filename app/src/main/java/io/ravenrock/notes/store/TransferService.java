@@ -120,6 +120,8 @@ public class TransferService extends Service {
                 paused = false;
                 LOCK.notifyAll();
             }
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIF_ID, buildNotif(0, true, "Отмена..."));
             return START_NOT_STICKY;
         }
         startForeground(NOTIF_ID, buildNotif(0, true, "Подготовка..."));
@@ -208,7 +210,7 @@ public class TransferService extends Service {
     }
 
     private Notification buildNotif(int pct, boolean indet, String text) {
-        int fl = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent openPi = PendingIntent.getActivity(this, 10, new Intent(this, MainActivity.class), fl);
         Intent pInt = new Intent(this, TransferService.class);
         pInt.setAction(ACT_PAUSE);

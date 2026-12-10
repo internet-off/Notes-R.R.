@@ -47,14 +47,21 @@ public final class ArchiveImporter {
                     String oldId = name.substring("files/".length());
                     if (!oldId.isEmpty() && oldId.indexOf('/') < 0 && oldId.indexOf('.') < 0) {
                         String newId = AtomicFileIo.newId();
-                        saveAttachment(files.fileFor(newId), zis);
                         fileIdMap.put(oldId, newId);
+                        saveAttachment(files.fileFor(newId), zis);
                     }
                 }
                 zis.closeEntry();
             }
+        } catch (Exception e) {
+            for (String newId : fileIdMap.values()) {
+                File f = files.fileFor(newId);
+                if (f.exists()) f.delete();
+            }
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e);
         } finally {
-            zis.close();
+            try { zis.close(); } catch (Exception ignored) {}
         }
         if (manifestRaw == null) {
             throw new IOException("Invalid archive: manifest.json missing");
