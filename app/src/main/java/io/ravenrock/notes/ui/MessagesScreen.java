@@ -1,5 +1,4 @@
 package io.ravenrock.notes.ui;
-import io.ravenrock.notes.store.Limits;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -330,6 +329,20 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
         editDropIds.clear();
         editingId = null;
         adapter.notifyDataSetChanged();
+    }
+
+    private int currentAttachmentCount() {
+        int idx = indexOfId(editingId);
+        int count = editNewFiles.size();
+        if (idx >= 0) {
+            Message m = messages.get(idx);
+            for (int i = 0; i < m.attachments.size(); i++) {
+                if (!editDropIds.contains(m.attachments.get(i).id)) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     private void saveEdit() {
