@@ -133,11 +133,19 @@ public class AudioPlayerService extends Service {
         }
         AudioTrack cur = getCurrentTrack();
         String curId = cur == null ? null : cur.attachment.id;
+        boolean wasPlaying = playing;
         String startBr = anchorBranchId;
-        if (startBr == null && !noteStore.branches.isEmpty()) {
-            startBr = noteStore.branches.get(0).id;
+        if (startBr == null || !hasBranch(startBr)) {
+            startBr = noteStore.branches.isEmpty() ? null : noteStore.branches.get(0).id;
+            anchorBranchId = startBr;
         }
         if (startBr == null) {
+            queue.clear();
+            currentIndex = -1;
+            if (instance != null || wasPlaying) {
+                sendCmd(ctx, ACT_STOP);
+            }
+            notifyListeners();
             return;
         }
         AudioQueue.Built built = AudioQueue.buildFromBranch(noteStore, fileStore, startBr, curId);
@@ -145,12 +153,34 @@ public class AudioPlayerService extends Service {
         queue.addAll(built.tracks);
         if (queue.isEmpty()) {
             currentIndex = -1;
-        } else if (curId != null) {
-            currentIndex = built.startIndex;
-        } else if (currentIndex >= queue.size()) {
-            currentIndex = 0;
+            if (instance != null || wasPlaying) {
+                sendCmd(ctx, ACT_STOP);
+            }
+            notifyListeners();
+            return;
+        }
+        currentIndex = curId != null ? built.startIndex : Math.max(0, Math.min(currentIndex, queue.size() - 1));
+        AudioTrack next = getCurrentTrack();
+        boolean trackChanged = curId != null && (next == null || !curId.equals(next.attachment.id));
+        if (trackChanged) {
+            if (wasPlaying) {
+                sendCmd(ctx, "PLAY_INDEX");
+            } else if (instance != null) {
+                instance.updateNotification();
+            }
+        } else if (instance != null) {
+            instance.updateNotification();
         }
         notifyListeners();
+    }
+
+    private static boolean hasBranch(String branchId) {
+        for (int i = 0; i < noteStore.branches.size(); i++) {
+            if (noteStore.branches.get(i).id.equals(branchId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isCurrentAttachment(String attachmentId) {
