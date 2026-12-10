@@ -240,26 +240,18 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
     }
 
     private void renderDraftStrip() {
-        draftStrip.removeAllViews();
-        int pad = UiStyles.dp(ctx, 8);
-        for (int i = 0; i < draftFiles.size(); i++) {
-            final Attachment a = draftFiles.get(i);
-            TextView row = UiStyles.makeActionText(ctx, "Убрать: " + a.name, 0xFF8F96A3);
-            row.setPadding(pad, 0, pad, 0);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    draftFiles.remove(a);
-                    host.files().deleteIfUnused(a.id, TrashOps.collectReferencedAttachmentIds(host.store()));
-                    renderDraftStrip();
-                }
-            });
-            draftStrip.addView(row);
-        }
+        DraftStrip.render(ctx, host, draftStrip, draftFiles, new DraftStrip.OnRemoveListener() {
+            @Override
+            public void onRemove(Attachment a) {
+                draftFiles.remove(a);
+                host.files().deleteIfUnused(a.id, TrashOps.collectReferencedAttachmentIds(host.store()));
+                renderDraftStrip();
+            }
+        });
     }
 
     private boolean saveAll() {
+        AudioPlayerService.bindStores(host.store(), host.files());
         try {
             host.store().saveBranch(branchId, messages);
             host.store().saveIndex();
