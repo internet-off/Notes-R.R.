@@ -8,6 +8,9 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.ravenrock.notes.model.Branch;
 import io.ravenrock.notes.model.Section;
 import io.ravenrock.notes.model.TrashItem;
@@ -16,6 +19,7 @@ import io.ravenrock.notes.store.TrashRestore;
 public class TrashScreen extends BaseScreen {
     private final Context ctx;
     private final AppHost host;
+    private final SelectionTracker sel = new SelectionTracker();
     private final LinearLayout root;
     private final LinearLayout panel;
     private final BaseAdapter adapter;
@@ -31,6 +35,17 @@ public class TrashScreen extends BaseScreen {
         top.setBackgroundColor(0xFF14161A);
         TextView title = UiStyles.makeActionText(ctx, "Корзина", 0xFFECEEF2);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView restoreAllBtn = UiStyles.makeActionText(ctx, "Восстановить всё", 0xFFFF7A1A);
+        restoreAllBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Motion.spring(v);
+                if (!host.store().trash.isEmpty()) {
+                    restoreList(new ArrayList<TrashItem>(host.store().trash));
+                }
+            }
+        });
+        top.addView(restoreAllBtn);
         TextView clearBtn = UiStyles.makeActionText(ctx, "Очистить", 0xFFFF5C5C);
         clearBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -74,12 +89,75 @@ public class TrashScreen extends BaseScreen {
             panel.setVisibility(View.GONE);
             return true;
         }
+        if (sel.isActive()) {
+            sel.clear();
+            adapter.notifyDataSetChanged();
+            return true;
+        }
         return false;
     }
+    @Override
+    public void onSelectAll() {
+        List<String> ids = new ArrayList<String>();
+        for (int i = 0; i < host.store().trash.size(); i++) {
+            ids.add(host.store().trash.get(i).id);
+        }
+        sel.selectAll(ids);
+        adapter.notifyDataSetChanged();
+    }
+
+    @Override
+    public void onTrashSelected() {
+        List<TrashItem> picked = selectedItems();
+        if (!picked.isEmpty()) {
+            confirmPurge(picked);
+        }
+    }
+
+    private List<TrashItem> selectedItems() {
+        List<TrashItem> out = new ArrayList<TrashItem>();
+        List<String> ids = sel.getOrderedIds();
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            for (int j = 0; j < host.store().trash.size(); j++) {
+                TrashItem t = host.store().trash.get(j);
+                if (id.equals(t.id)) {
+                    out.add(t);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private void restoreList(List<TrashItem> items) {
+        if (items.size() == 1) {
+            startRestore(items.get(0));
+            return;
+        }
+        String[] order = new String[]{
+            TrashItem.TYPE_SECTION, TrashItem.TYPE_BRANCH, TrashItem.TYPE_MESSAGE
+        };
+        try {
+            for (int k = 0; k < order.length; k++) {
+                for (int i = 0; i < items.size(); i++) {
+                    TrashItem t = items.get(i);
+                    if (order[k].equals(t.type) && host.store().trash.contains(t)) {
+                        TrashRestore.restore(host.store(), t, null, null);
+                    }
+                }
+            }
+            sel.clear();
+            panel.setVisibility(View.GONE);
+            saveAndRefresh();
+        } catch (Exception e) {
+            host.showError("Ошибка восстановления: " + e.getMessage());
+        }
+    }
+
     private void confirmClearAll() {
         panel.removeAllViews();
-        TextView msg = UiStyles.makeActionText(ctx, "Очистить корзину навсегда?", 0xFFECEEF2);
-        panel.addView(msg);
+        panel.addView(UiStyles.makeActionText(ctx, "Очистить корзину навсегда?", 0xFFECEEF2));
         LinearLayout bar = new LinearLayout(ctx);
         TextView yes = UiStyles.makeActionText(ctx, "Удалить всё", 0xFFFF5C5C);
         yes.setOnClickListener(new View.OnClickListener() {
@@ -87,6 +165,7 @@ public class TrashScreen extends BaseScreen {
             public void onClick(View v) {
                 Motion.spring(v);
                 TrashRestore.purgeAll(host.store(), host.files());
+                sel.clear();
                 panel.setVisibility(View.GONE);
                 saveAndRefresh();
             }
@@ -105,17 +184,20 @@ public class TrashScreen extends BaseScreen {
         panel.setVisibility(View.VISIBLE);
     }
 
-    private void confirmPurgeOne(final TrashItem item) {
+    private void confirmPurge(final List<TrashItem> items) {
         panel.removeAllViews();
-        TextView msg = UiStyles.makeActionText(ctx, "Удалить навсегда?", 0xFFECEEF2);
-        panel.addView(msg);
+        String q = items.size() == 1 ? "Удалить навсегда?" : "Удалить выбранное (" + items.size() + ")?";
+        panel.addView(UiStyles.makeActionText(ctx, q, 0xFFECEEF2));
         LinearLayout bar = new LinearLayout(ctx);
         TextView yes = UiStyles.makeActionText(ctx, "Удалить", 0xFFFF5C5C);
         yes.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Motion.spring(v);
-                TrashRestore.purgeItem(host.store(), host.files(), item);
+                for (int i = 0; i < items.size(); i++) {
+                    TrashRestore.purgeItem(host.store(), host.files(), items.get(i));
+                }
+                sel.clear();
                 panel.setVisibility(View.GONE);
                 saveAndRefresh();
             }
@@ -133,8 +215,7 @@ public class TrashScreen extends BaseScreen {
         panel.addView(bar);
         panel.setVisibility(View.VISIBLE);
     }
-
-    private void startRestore(final TrashItem item) {
+    private void startRestore(TrashItem item) {
         if (TrashItem.TYPE_BRANCH.equals(item.type) && item.branch != null
                 && TrashRestore.findSection(host.store(), item.branch.sectionId) == null) {
             pickSectionForRestore(item);
@@ -151,6 +232,7 @@ public class TrashScreen extends BaseScreen {
     private void doRestore(TrashItem item, String secId, String brId) {
         try {
             TrashRestore.restore(host.store(), item, secId, brId);
+            sel.clear();
             panel.setVisibility(View.GONE);
             saveAndRefresh();
         } catch (Exception e) {
@@ -167,6 +249,7 @@ public class TrashScreen extends BaseScreen {
             host.showError("Ошибка сохранения: " + e.getMessage());
         }
     }
+
     private void pickSectionForRestore(final TrashItem item) {
         panel.removeAllViews();
         TextView auto = UiStyles.makeActionText(ctx, "Создать минимальный раздел", 0xFFFF7A1A);
@@ -219,6 +302,35 @@ public class TrashScreen extends BaseScreen {
         panel.setVisibility(View.VISIBLE);
     }
 
+    private void openMenu(View anchor, int rawX, int rawY, String id) {
+        if (!sel.isSelected(id)) {
+            sel.clear();
+            sel.ensureSelected(id);
+            adapter.notifyDataSetChanged();
+        }
+        List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
+        acts.add(new ContextPopup.Action("restore", "Восстановить", false));
+        acts.add(new ContextPopup.Action("purge", "Удалить", true));
+        if (sel.count() < host.store().trash.size()) {
+            acts.add(new ContextPopup.Action("all", "Выбрать все", false));
+        }
+        acts.add(new ContextPopup.Action("clear", "Снять выбор", false));
+        host.popup().show(anchor, rawX, rawY, acts, new ContextPopup.OnActionListener() {
+            @Override
+            public void onAction(String actionId) {
+                if ("restore".equals(actionId)) {
+                    restoreList(selectedItems());
+                } else if ("purge".equals(actionId)) {
+                    onTrashSelected();
+                } else if ("all".equals(actionId)) {
+                    onSelectAll();
+                } else if ("clear".equals(actionId)) {
+                    sel.clear();
+                    adapter.notifyDataSetChanged();
+                }
+            }
+        });
+    }
     private class TrashAdapter extends BaseAdapter {
         @Override
         public int getCount() {
@@ -242,37 +354,38 @@ public class TrashScreen extends BaseScreen {
             card.setOrientation(LinearLayout.VERTICAL);
             int p = UiStyles.dp(ctx, 12);
             card.setPadding(p, p, p, p);
-            UiStyles.styleCard(card, ctx, false);
+            UiStyles.styleCard(card, ctx, sel.isSelected(item.id));
+            LinearLayout top = new LinearLayout(ctx);
+            top.setOrientation(LinearLayout.HORIZONTAL);
             TextView path = new TextView(ctx);
             path.setText(item.originPath);
             path.setTextColor(0xFF8F96A3);
             path.setTextSize(12f);
-            card.addView(path);
+            top.addView(path, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView badge = new TextView(ctx);
+            int sz = UiStyles.dp(ctx, 22);
+            UiStyles.styleOrderBadge(badge, ctx, sel.orderOf(item.id));
+            top.addView(badge, new LinearLayout.LayoutParams(sz, sz));
+            card.addView(top);
             TextView label = new TextView(ctx);
             label.setText(summaryOf(item));
             label.setTextColor(0xFFECEEF2);
             label.setTextSize(15f);
             card.addView(label);
-            LinearLayout bar = new LinearLayout(ctx);
-            TextView restore = UiStyles.makeActionText(ctx, "Восстановить", 0xFFFF7A1A);
-            restore.setOnClickListener(new View.OnClickListener() {
+            ItemTouchTrigger.bind(card, new ItemTouchTrigger.Listener() {
                 @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    startRestore(item);
+                public void onTap(View v) {
+                    if (sel.isActive()) {
+                        sel.toggle(item.id);
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+
+                @Override
+                public void onContext(View v, int rawX, int rawY) {
+                    openMenu(v, rawX, rawY, item.id);
                 }
             });
-            TextView purge = UiStyles.makeActionText(ctx, "Удалить", 0xFFFF5C5C);
-            purge.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    confirmPurgeOne(item);
-                }
-            });
-            bar.addView(restore);
-            bar.addView(purge);
-            card.addView(bar);
             return card;
         }
     }
