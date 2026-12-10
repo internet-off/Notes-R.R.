@@ -19,7 +19,7 @@ public class SelectionBar extends LinearLayout {
         super(ctx);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setBackgroundColor(0xFF12141A);
+        setBackgroundColor(0xFF181818);
         setMinimumHeight(UiStyles.dp(ctx, 52));
         int h = UiStyles.dp(ctx, 8);
         setPadding(h, 0, h, 0);

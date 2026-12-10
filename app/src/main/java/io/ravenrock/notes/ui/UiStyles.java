@@ -23,8 +23,8 @@ public final class UiStyles {
 
     public static void styleCard(View v, Context ctx, boolean selected) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(selected ? 0xFF12141A : 0xFF0A0B0D);
-        d.setStroke(Math.max(1, dp(ctx, 1)), selected ? 0xFFFF7A1A : 0xFF222630);
+        d.setColor(selected ? 0x1FFFFFFF : 0xFF0A0A0A);
+        d.setStroke(Math.max(1, dp(ctx, 1)), selected ? 0x66FFFFFF : 0xFF262626);
         d.setCornerRadius(dp(ctx, 6));
         v.setBackground(d);
     }
@@ -78,6 +78,8 @@ public final class UiStyles {
     public static ListView makeListView(Context ctx, final ContextPopup popup) {
         ListView lv = new ListView(ctx);
         lv.setTranscriptMode(AbsListView.TRANSCRIPT_MODE_DISABLED);
+        lv.setSelector(new ColorDrawable(0));
+        lv.setCacheColorHint(0);
         lv.setDivider(null);
         lv.setDividerHeight(dp(ctx, 8));
         lv.setClipToPadding(false);

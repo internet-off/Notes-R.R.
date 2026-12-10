@@ -47,8 +47,8 @@ public final class MessageBubble {
         int p = UiStyles.dp(ctx, 10);
         bubble.setPadding(p, p, p, UiStyles.dp(ctx, 8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(order > 0 ? 0xFF12141A : 0xFF0A0B0D);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), order > 0 ? 0xFFFF7A1A : 0xFF222630);
+        bg.setColor(order > 0 ? 0x1FFFFFFF : 0xFF0A0A0A);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), order > 0 ? 0x66FFFFFF : 0xFF262626);
         bg.setCornerRadius(UiStyles.dp(ctx, 14));
         bubble.setBackground(bg);
 
@@ -102,7 +102,7 @@ public final class MessageBubble {
         mp.topMargin = UiStyles.dp(ctx, 4);
         bubble.addView(time, mp);
 
-        ItemTouchTrigger.bind(bubble, cardTouch);
+        ItemTouchTrigger.bind(wrap, cardTouch);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.rightMargin = UiStyles.dp(ctx, 44);
