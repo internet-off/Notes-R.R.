@@ -61,7 +61,7 @@ public class TrashScreen extends BaseScreen {
 
         panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xFF12141A);
+        panel.setBackgroundColor(0x1AFFFFFF);
         int pp = UiStyles.dp(ctx, 8);
         panel.setPadding(pp, pp, pp, pp);
         panel.setVisibility(View.GONE);
