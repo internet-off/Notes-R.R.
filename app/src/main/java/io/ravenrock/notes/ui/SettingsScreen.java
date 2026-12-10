@@ -96,7 +96,6 @@ public class SettingsScreen extends BaseScreen {
                 requestNotifAccess(ctx);
             }
         });
-        root.addView(notifCard);
 
         LinearLayout exportCard = makeCard(ctx, pad, true);
         TextView exTitle = new TextView(ctx);

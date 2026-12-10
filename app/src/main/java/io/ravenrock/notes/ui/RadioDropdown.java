@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ScrollView;
@@ -33,10 +34,23 @@ public final class RadioDropdown {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF12141A);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF222630);
-        bg.setCornerRadius(UiStyles.dp(ctx, 8));
+        bg.setColor(0xFF161922);
+        bg.setStroke(Math.max(2, UiStyles.dp(ctx, 2)), 0xFF3E4656);
+        bg.setCornerRadius(UiStyles.dp(ctx, 14));
         box.setBackground(bg);
+
+        TextView hdr = new TextView(ctx);
+        hdr.setText("Выбор ветки");
+        hdr.setTextColor(0xFFFF7A1A);
+        hdr.setTextSize(14f);
+        int hp = UiStyles.dp(ctx, 14);
+        hdr.setPadding(hp, UiStyles.dp(ctx, 12), hp, UiStyles.dp(ctx, 10));
+        box.addView(hdr);
+
+        View topSep = new View(ctx);
+        topSep.setBackgroundColor(0xFF282E3B);
+        box.addView(topSep, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
 
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -46,7 +60,7 @@ public final class RadioDropdown {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(UiStyles.dp(ctx, 48));
-            int h = UiStyles.dp(ctx, 12);
+            int h = UiStyles.dp(ctx, 14);
             row.setPadding(h, 0, h, 0);
             View dot = new View(ctx);
             int ds = UiStyles.dp(ctx, 18);
@@ -73,9 +87,16 @@ public final class RadioDropdown {
         box.addView(scroll, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, UiStyles.dp(ctx, 220)));
 
-        final PopupWindow win = new PopupWindow(box, UiStyles.dp(ctx, 280),
-            ViewGroup.LayoutParams.WRAP_CONTENT, false);
+        View botSep = new View(ctx);
+        botSep.setBackgroundColor(0xFF282E3B);
+        box.addView(botSep, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
+
+        final PopupWindow win = new PopupWindow(box, UiStyles.dp(ctx, 290),
+            ViewGroup.LayoutParams.WRAP_CONTENT, true);
         win.setOutsideTouchable(true);
+        win.setElevation(UiStyles.dp(ctx, 18));
+
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.END);
@@ -101,7 +122,16 @@ public final class RadioDropdown {
         bar.addView(cancel);
         bar.addView(ok);
         box.addView(bar);
-        win.showAtLocation(anchor, Gravity.CENTER, 0, -UiStyles.dp(ctx, 24));
+
+        win.showAtLocation(anchor, Gravity.CENTER, 0, -UiStyles.dp(ctx, 16));
+        View container = win.getContentView().getRootView();
+        WindowManager wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
+        if (wm != null && container != null && container.getLayoutParams() instanceof WindowManager.LayoutParams) {
+            WindowManager.LayoutParams p = (WindowManager.LayoutParams) container.getLayoutParams();
+            p.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+            p.dimAmount = 0.78f;
+            wm.updateViewLayout(container, p);
+        }
         return win;
     }
 
