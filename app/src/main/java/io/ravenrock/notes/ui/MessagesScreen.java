@@ -82,16 +82,27 @@ public class MessagesScreen extends BaseScreen {
         div.setBackgroundColor(0xFF222630);
         root.addView(div, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
-        LinearLayout bar = new LinearLayout(ctx);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(0xFF0A0B0D);
-        int p = UiStyles.dp(ctx, 8);
-        bar.setPadding(p, p, p, p);
+        LinearLayout barWrap = new LinearLayout(ctx);
+        barWrap.setOrientation(LinearLayout.VERTICAL);
+        barWrap.setBackgroundColor(0xFF000000);
+        int wp = UiStyles.dp(ctx, 8);
+        barWrap.setPadding(wp, wp, wp, wp);
+
+        LinearLayout capsule = new LinearLayout(ctx);
+        capsule.setOrientation(LinearLayout.HORIZONTAL);
+        capsule.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable capBg = new GradientDrawable();
+        capBg.setColor(0xFF12141A);
+        capBg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF222630);
+        capBg.setCornerRadius(UiStyles.dp(ctx, 26));
+        capsule.setBackground(capBg);
+        capsule.setPadding(UiStyles.dp(ctx, 4), UiStyles.dp(ctx, 4),
+            UiStyles.dp(ctx, 6), UiStyles.dp(ctx, 4));
+
         ImageView attach = new ImageView(ctx);
-        attach.setImageResource(R.drawable.ic_attach);
+        attach.setImageResource(R.drawable.ic_plus);
         attach.setScaleType(ImageView.ScaleType.CENTER);
-        int sz = UiStyles.dp(ctx, 48);
+        int sz = UiStyles.dp(ctx, 44);
         attach.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -100,13 +111,19 @@ public class MessagesScreen extends BaseScreen {
                 host.pickFile();
             }
         });
-        bar.addView(attach, new LinearLayout.LayoutParams(sz, sz));
-        input = UiStyles.makeInput(ctx, "Сообщение");
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ip.leftMargin = UiStyles.dp(ctx, 4);
-        ip.rightMargin = UiStyles.dp(ctx, 8);
-        bar.addView(input, ip);
+        capsule.addView(attach, new LinearLayout.LayoutParams(sz, sz));
+
+        input = new EditText(ctx);
+        input.setHint("Сообщение");
+        input.setHintTextColor(0xFF8F96A3);
+        input.setTextColor(0xFFECEEF2);
+        input.setTextSize(15f);
+        input.setBackground(null);
+        input.setPadding(UiStyles.dp(ctx, 6), UiStyles.dp(ctx, 8),
+            UiStyles.dp(ctx, 6), UiStyles.dp(ctx, 8));
+        capsule.addView(input, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
         ImageView send = new ImageView(ctx);
         send.setImageResource(R.drawable.ic_send);
         send.setScaleType(ImageView.ScaleType.CENTER);
@@ -114,7 +131,7 @@ public class MessagesScreen extends BaseScreen {
         sbg.setShape(GradientDrawable.OVAL);
         sbg.setColor(0xFFFF7A1A);
         send.setBackground(sbg);
-        int sendSz = UiStyles.dp(ctx, 44);
+        int sendSz = UiStyles.dp(ctx, 40);
         send.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -122,8 +139,9 @@ public class MessagesScreen extends BaseScreen {
                 sendMessage();
             }
         });
-        bar.addView(send, new LinearLayout.LayoutParams(sendSz, sendSz));
-        root.addView(bar);
+        capsule.addView(send, new LinearLayout.LayoutParams(sendSz, sendSz));
+        barWrap.addView(capsule);
+        root.addView(barWrap);
         loadInitial(focusMessageId);
     }
     @Override
