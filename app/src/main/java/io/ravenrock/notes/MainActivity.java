@@ -41,6 +41,7 @@ public class MainActivity extends Activity implements AppHost {
     private TextView errorBanner;
     private ImageOverlay imageOverlay;
     private Screen current;
+    private Screen beforeSettings;
     private String activeSectionId;
 
     @Override
@@ -120,6 +121,7 @@ public class MainActivity extends Activity implements AppHost {
         if (current instanceof SettingsScreen) {
             stepBack();
         } else {
+            beforeSettings = current;
             showScreen(new SettingsScreen(this, this));
         }
     }
@@ -214,6 +216,12 @@ public class MainActivity extends Activity implements AppHost {
             return true;
         }
         if (current != null && current.onEscapeOrBack()) {
+            return true;
+        }
+        if (current instanceof SettingsScreen && beforeSettings != null) {
+            Screen back = beforeSettings;
+            beforeSettings = null;
+            showScreen(back);
             return true;
         }
         if (current instanceof MessagesScreen && activeSectionId != null) {
