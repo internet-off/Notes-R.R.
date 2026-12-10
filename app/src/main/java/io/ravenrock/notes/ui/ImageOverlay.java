@@ -3,6 +3,7 @@ package io.ravenrock.notes.ui;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -15,15 +16,19 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.ravenrock.notes.model.Attachment;
 import io.ravenrock.notes.store.AttachmentStore;
 
 public class ImageOverlay extends FrameLayout {
+    public interface OnJumpListener {
+        void onJumpToMessage(String messageId);
+    }
+
     private static final int MAX_SIDE_PX = 1280;
     private final AttachmentStore store;
     private final ImageView imageView;
-    private final TextView counterView;
-    private final List<Attachment> items = new ArrayList<Attachment>();
+    private final TextView addressView;
+    private final List<BranchImage> items = new ArrayList<BranchImage>();
+    private OnJumpListener jumpListener;
     private int index;
     private Bitmap currentBitmap;
     private float downX;
@@ -40,14 +45,33 @@ public class ImageOverlay extends FrameLayout {
         addView(imageView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         float d = ctx.getResources().getDisplayMetrics().density;
-        counterView = new TextView(ctx);
-        counterView.setTextColor(0xFF8F96A3);
-        counterView.setTextSize(14f);
-        LayoutParams cp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        addressView = new TextView(ctx);
+        addressView.setTextColor(0xFFFF7A1A);
+        addressView.setTextSize(14f);
+        addressView.setSingleLine(true);
+        addressView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        addressView.setGravity(Gravity.CENTER_VERTICAL);
+        addressView.setMinimumHeight((int) (48 * d));
+        addressView.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (items.isEmpty()) {
+                    return;
+                }
+                Motion.spring(v);
+                String targetId = items.get(index).messageId;
+                hide();
+                if (jumpListener != null && targetId != null) {
+                    jumpListener.onJumpToMessage(targetId);
+                }
+            }
+        });
+        LayoutParams cp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         cp.gravity = Gravity.TOP | Gravity.START;
         cp.leftMargin = (int) (16 * d);
-        cp.topMargin = (int) (16 * d);
-        addView(counterView, cp);
+        cp.rightMargin = (int) (96 * d);
+        cp.topMargin = (int) (4 * d);
+        addView(addressView, cp);
 
         TextView closeBtn = new TextView(ctx);
         closeBtn.setText("Закрыть");
@@ -70,11 +94,15 @@ public class ImageOverlay extends FrameLayout {
         addView(closeBtn, bp);
     }
 
+    public void setOnJumpListener(OnJumpListener listener) {
+        this.jumpListener = listener;
+    }
+
     public boolean isOpen() {
         return getVisibility() == VISIBLE;
     }
 
-    public void show(List<Attachment> branchImages, int startIndex) {
+    public void show(List<BranchImage> branchImages, int startIndex) {
         items.clear();
         if (branchImages != null) {
             items.addAll(branchImages);
@@ -100,11 +128,9 @@ public class ImageOverlay extends FrameLayout {
         if (!isOpen() || items.isEmpty()) {
             return;
         }
-        int next = index + delta;
-        if (next >= 0 && next < items.size()) {
-            index = next;
-            render();
-        }
+        int n = items.size();
+        index = ((index + delta) % n + n) % n;
+        render();
     }
 
     @Override
@@ -130,10 +156,12 @@ public class ImageOverlay extends FrameLayout {
         if (currentBitmap != null && !currentBitmap.isRecycled()) {
             currentBitmap.recycle();
         }
-        File f = store.fileFor(items.get(index).id);
+        BranchImage cur = items.get(index);
+        File f = store.fileFor(cur.attachment.id);
         currentBitmap = decode(f);
         imageView.setImageBitmap(currentBitmap);
-        counterView.setText((index + 1) + " / " + items.size());
+        String name = cur.attachment.name == null ? cur.attachment.id : cur.attachment.name;
+        addressView.setText((index + 1) + " / " + items.size() + " · " + name + " · к #" + cur.messageNumber);
     }
 
     private Bitmap decode(File f) {
