@@ -1,6 +1,12 @@
 package io.ravenrock.notes.ui;
 
+import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +24,7 @@ import io.ravenrock.notes.store.Prefs;
 
 public class SettingsScreen extends BaseScreen {
     private final LinearLayout root;
+    private final TextView notifVal;
 
     public SettingsScreen(final Context ctx, final AppHost host) {
         root = new LinearLayout(ctx);
@@ -71,6 +78,26 @@ public class SettingsScreen extends BaseScreen {
         });
         root.addView(viewerCard);
 
+        LinearLayout notifCard = makeCard(ctx, pad, true);
+        TextView nTitle = new TextView(ctx);
+        nTitle.setText("Уведомления (мини-плеер)");
+        nTitle.setTextColor(0xFFECEEF2);
+        nTitle.setTextSize(16f);
+        notifCard.addView(nTitle);
+        notifVal = new TextView(ctx);
+        notifVal.setTextSize(14f);
+        notifVal.setPadding(0, UiStyles.dp(ctx, 4), 0, 0);
+        paintNotif(ctx);
+        notifCard.addView(notifVal);
+        notifCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Motion.spring(v);
+                requestNotifAccess(ctx);
+            }
+        });
+        root.addView(notifCard);
+
         LinearLayout exportCard = makeCard(ctx, pad, true);
         TextView exTitle = new TextView(ctx);
         exTitle.setText("Экспорт всей карты");
@@ -121,6 +148,39 @@ public class SettingsScreen extends BaseScreen {
             }
         });
         root.addView(importCard);
+    }
+
+    private void requestNotifAccess(Context ctx) {
+        if (Build.VERSION.SDK_INT >= 33 && ctx instanceof Activity) {
+            ((Activity) ctx).requestPermissions(
+                new String[]{"android.permission.POST_NOTIFICATIONS"}, 201);
+        }
+        if (!isNotifAllowed(ctx)) {
+            Intent intent = new Intent();
+            if (Build.VERSION.SDK_INT >= 26) {
+                intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                intent.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
+            } else {
+                intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.fromParts("package", ctx.getPackageName(), null));
+            }
+            ctx.startActivity(intent);
+        }
+        paintNotif(ctx);
+    }
+
+    private boolean isNotifAllowed(Context ctx) {
+        if (Build.VERSION.SDK_INT >= 24) {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            return nm == null || nm.areNotificationsEnabled();
+        }
+        return true;
+    }
+
+    private void paintNotif(Context ctx) {
+        boolean ok = isNotifAllowed(ctx);
+        notifVal.setText(ok ? "Разрешены" : "Запросить доступ");
+        notifVal.setTextColor(ok ? 0xFFFF7A1A : 0xFFFF5C5C);
     }
 
     private LinearLayout makeCard(Context ctx, int pad, boolean topGap) {
