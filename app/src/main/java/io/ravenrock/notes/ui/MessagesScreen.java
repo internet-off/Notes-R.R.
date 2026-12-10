@@ -1,7 +1,6 @@
 package io.ravenrock.notes.ui;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,6 +8,7 @@ import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListPopupWindow;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -40,7 +40,7 @@ public class MessagesScreen extends BaseScreen {
     private final Set<String> editDropIds = new HashSet<String>();
     private final LinearLayout root;
     private final ListView listView;
-    private final LinearLayout moveBar;
+    private ListPopupWindow movePopup;
     private final LinearLayout draftStrip;
     private final EditText input;
     private final BaseAdapter adapter;
@@ -61,13 +61,6 @@ public class MessagesScreen extends BaseScreen {
         listView.setAdapter(adapter);
         root.addView(listView, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        moveBar = new LinearLayout(ctx);
-        moveBar.setOrientation(LinearLayout.VERTICAL);
-        moveBar.setBackgroundColor(0xFF1B1F27);
-        int mp = UiStyles.dp(ctx, 8);
-        moveBar.setPadding(mp, mp, mp, mp);
-        moveBar.setVisibility(View.GONE);
-        root.addView(moveBar);
         draftStrip = new LinearLayout(ctx);
         draftStrip.setOrientation(LinearLayout.VERTICAL);
         draftStrip.setBackgroundColor(0xFF14161A);
@@ -141,8 +134,8 @@ public class MessagesScreen extends BaseScreen {
             host.popup().dismiss();
             return true;
         }
-        if (moveBar.getVisibility() == View.VISIBLE) {
-            moveBar.setVisibility(View.GONE);
+        if (movePopup != null && movePopup.isShowing()) {
+            movePopup.dismiss();
             return true;
         }
         if (editingId != null) {
@@ -363,34 +356,13 @@ public class MessagesScreen extends BaseScreen {
     }
 
     private void showMovePicker() {
-        moveBar.removeAllViews();
-        for (int i = 0; i < host.store().branches.size(); i++) {
-            final Branch b = host.store().branches.get(i);
-            if (branchId.equals(b.id)) {
-                continue;
-            }
-            Section s = TrashRestore.findSection(host.store(), b.sectionId);
-            String label = "В: " + (s == null ? "" : s.title + " / ") + b.title;
-            TextView pick = UiStyles.makeActionText(ctx, label, 0xFFECEEF2);
-            pick.setOnClickListener(new View.OnClickListener() {
+        movePopup = BranchDropdown.show(ctx, input, host.store(), branchId,
+            new BranchDropdown.OnPickListener() {
                 @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    moveSelectedTo(b.id);
+                public void onPick(String targetBranchId) {
+                    moveSelectedTo(targetBranchId);
                 }
             });
-            moveBar.addView(pick);
-        }
-        TextView cancel = UiStyles.makeActionText(ctx, "Отмена", 0xFF8F96A3);
-        cancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                moveBar.setVisibility(View.GONE);
-            }
-        });
-        moveBar.addView(cancel);
-        moveBar.setVisibility(View.VISIBLE);
     }
 
     private void moveSelectedTo(String targetBranchId) {
@@ -400,7 +372,6 @@ public class MessagesScreen extends BaseScreen {
             dst.addAll(moved);
             host.store().saveBranch(targetBranchId, dst);
             sel.clear();
-            moveBar.setVisibility(View.GONE);
             saveAll();
             adapter.notifyDataSetChanged();
         } catch (Exception e) {
@@ -511,78 +482,41 @@ public class MessagesScreen extends BaseScreen {
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             final Message m = messages.get(position);
-            LinearLayout card = new LinearLayout(ctx);
-            card.setOrientation(LinearLayout.VERTICAL);
-            int p = UiStyles.dp(ctx, 12);
-            card.setPadding(p, p, p, p);
-            UiStyles.styleCard(card, ctx, sel.isSelected(m.id));
             if (m.id.equals(editingId)) {
+                LinearLayout card = new LinearLayout(ctx);
+                card.setOrientation(LinearLayout.VERTICAL);
+                int p = UiStyles.dp(ctx, 12);
+                card.setPadding(p, p, p, p);
+                UiStyles.styleCard(card, ctx, false);
                 buildEditCard(card, m);
                 return card;
             }
-            LinearLayout top = new LinearLayout(ctx);
-            top.setOrientation(LinearLayout.HORIZONTAL);
-            TextView time = new TextView(ctx);
-            time.setText(TimeFormat.formatMessage(m.createdAt, m.updatedAt));
-            time.setTextColor(0xFF8F96A3);
-            time.setTextSize(12f);
-            top.addView(time, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView badge = new TextView(ctx);
-            int sz = UiStyles.dp(ctx, 22);
-            UiStyles.styleOrderBadge(badge, ctx, sel.orderOf(m.id));
-            top.addView(badge, new LinearLayout.LayoutParams(sz, sz));
-            card.addView(top);
-            if (m.text != null && !m.text.isEmpty()) {
-                TextView body = new TextView(ctx);
-                body.setText(LinkHighlighter.format(m.text));
-                body.setTextColor(0xFFECEEF2);
-                body.setTextSize(15f);
-                card.addView(body);
-            }
-            for (int i = 0; i < m.attachments.size(); i++) {
-                final Attachment a = m.attachments.get(i);
-                if (a.isImage()) {
-                    Bitmap bmp = host.images().getThumb(a.id, host.files().fileFor(a.id));
-                    if (bmp != null) {
-                        ImageView iv = new ImageView(ctx);
-                        iv.setImageBitmap(bmp);
-                        iv.setScaleType(ImageView.ScaleType.FIT_START);
-                        iv.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                openAttachment(a);
-                            }
-                        });
-                        card.addView(iv);
-                    }
-                }
-                TextView fileRow = UiStyles.makeActionText(ctx, a.name, 0xFFFF7A1A);
-                fileRow.setOnClickListener(new View.OnClickListener() {
+            return MessageBubble.build(ctx, host, m, sel.orderOf(m.id),
+                new MessageBubble.Callbacks() {
                     @Override
-                    public void onClick(View v) {
-                        Motion.spring(v);
+                    public boolean isSelectionActive() {
+                        return sel.isActive();
+                    }
+
+                    @Override
+                    public void onToggleSelect(String messageId) {
+                        sel.toggle(messageId);
+                        adapter.notifyDataSetChanged();
+                    }
+
+                    @Override
+                    public void onContext(View v, int rawX, int rawY, String messageId) {
+                        openMenu(v, rawX, rawY, messageId);
+                    }
+
+                    @Override
+                    public void onOpenAttachment(Attachment a) {
                         openAttachment(a);
                     }
                 });
-                card.addView(fileRow);
-            }
-            ItemTouchTrigger.bind(card, new ItemTouchTrigger.Listener() {
-                @Override
-                public void onTap(View v) {
-                    if (sel.isActive()) {
-                        sel.toggle(m.id);
-                        adapter.notifyDataSetChanged();
-                    }
-                }
-
-                @Override
-                public void onContext(View v, int rawX, int rawY) {
-                    openMenu(v, rawX, rawY, m.id);
-                }
-            });
-            return card;
         }
     }
+
     private void buildEditCard(LinearLayout card, Message m) {
         editInput = UiStyles.makeInput(ctx, "Текст сообщения");
         editInput.setText(m.text);
