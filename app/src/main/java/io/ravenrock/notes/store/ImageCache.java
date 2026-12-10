@@ -30,27 +30,6 @@ public class ImageCache {
         if (cached != null && !cached.isRecycled()) {
             return cached;
         }
-        Bitmap decoded = decodeSampled(file, THUMB_MAX_PX);
-        if (decoded != null) {
-            cache.put(key, decoded);
-        }
-        return decoded;
-    }
-
-    public Bitmap decodeFull(File file, int maxSidePx) {
-        if (file == null || !file.exists()) {
-            return null;
-        }
-        return decodeSampled(file, Math.max(THUMB_MAX_PX, maxSidePx));
-    }
-
-    public void evict(String id) {
-        if (id != null) {
-            cache.remove("t_" + id);
-        }
-    }
-
-    private Bitmap decodeSampled(File file, int maxSidePx) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
@@ -58,9 +37,19 @@ public class ImageCache {
             return null;
         }
         BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, maxSidePx);
+        opts.inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, THUMB_MAX_PX);
         opts.inPreferredConfig = Bitmap.Config.RGB_565;
-        return BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+        Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+        if (decoded != null) {
+            cache.put(key, decoded);
+        }
+        return decoded;
+    }
+
+    public void evict(String id) {
+        if (id != null) {
+            cache.remove("t_" + id);
+        }
     }
 
     private int computeSampleSize(int width, int height, int maxSidePx) {
