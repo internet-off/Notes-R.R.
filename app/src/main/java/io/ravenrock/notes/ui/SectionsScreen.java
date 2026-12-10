@@ -14,6 +14,7 @@ import java.util.List;
 
 import io.ravenrock.notes.model.Section;
 import io.ravenrock.notes.store.AtomicFileIo;
+import io.ravenrock.notes.store.Limits;
 import io.ravenrock.notes.store.ListOps;
 import io.ravenrock.notes.store.TrashOps;
 
@@ -50,6 +51,8 @@ public class SectionsScreen extends BaseScreen {
         form.setPadding(p, p, p, p);
         titleIn = UiStyles.makeInput(ctx, "Новый раздел");
         descIn = UiStyles.makeInput(ctx, "Описание");
+        Limits.apply(titleIn, Limits.SECTION_TITLE);
+        Limits.apply(descIn, Limits.SECTION_DESC);
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.addView(titleIn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -94,11 +97,11 @@ public class SectionsScreen extends BaseScreen {
     }
 
     private void createSection() {
-        String title = titleIn.getText().toString().trim();
+        String title = Limits.clamp(titleIn.getText().toString(), Limits.SECTION_TITLE);
         if (title.isEmpty()) {
             return;
         }
-        String desc = descIn.getText().toString().trim();
+        String desc = Limits.clamp(descIn.getText().toString(), Limits.SECTION_DESC);
         host.store().sections.add(new Section(AtomicFileIo.newId(), title, desc));
         if (saveIndex()) {
             titleIn.setText("");
@@ -183,13 +186,13 @@ public class SectionsScreen extends BaseScreen {
             adapter.notifyDataSetChanged();
             return;
         }
-        String t = editTitle.getText().toString().trim();
+        String t = Limits.clamp(editTitle.getText().toString(), Limits.SECTION_TITLE);
         if (t.isEmpty()) {
             return;
         }
         Section s = host.store().sections.get(idx);
         s.title = t;
-        s.description = editDesc == null ? "" : editDesc.getText().toString().trim();
+        s.description = editDesc == null ? "" : Limits.clamp(editDesc.getText().toString(), Limits.SECTION_DESC);
         editingId = null;
         saveIndex();
         adapter.notifyDataSetChanged();
@@ -286,6 +289,8 @@ public class SectionsScreen extends BaseScreen {
                 editTitle.setText(s.title);
                 editDesc = UiStyles.makeInput(ctx, "Описание");
                 editDesc.setText(s.description);
+                Limits.apply(editTitle, Limits.SECTION_TITLE);
+                Limits.apply(editDesc, Limits.SECTION_DESC);
                 card.addView(editTitle);
                 LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

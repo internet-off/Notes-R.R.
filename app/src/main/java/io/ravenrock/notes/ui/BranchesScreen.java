@@ -17,6 +17,7 @@ import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Branch;
 import io.ravenrock.notes.model.Section;
 import io.ravenrock.notes.store.AtomicFileIo;
+import io.ravenrock.notes.store.Limits;
 import io.ravenrock.notes.store.ListOps;
 import io.ravenrock.notes.store.TrashOps;
 import io.ravenrock.notes.store.TrashRestore;
@@ -65,6 +66,7 @@ public class BranchesScreen extends BaseScreen {
         int p = UiStyles.dp(ctx, 8);
         form.setPadding(p, p, p, p);
         titleIn = UiStyles.makeInput(ctx, "Новая ветка");
+        Limits.apply(titleIn, Limits.BRANCH_TITLE);
         form.addView(titleIn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView addBtn = UiStyles.makeActionText(ctx, "Создать", 0xFFFF7A1A);
         addBtn.setOnClickListener(new View.OnClickListener() {
@@ -110,7 +112,7 @@ public class BranchesScreen extends BaseScreen {
     }
 
     private void createBranch() {
-        String title = titleIn.getText().toString().trim();
+        String title = Limits.clamp(titleIn.getText().toString(), Limits.BRANCH_TITLE);
         if (title.isEmpty()) {
             return;
         }
@@ -180,7 +182,7 @@ public class BranchesScreen extends BaseScreen {
             adapter.notifyDataSetChanged();
             return;
         }
-        String t = editTitle.getText().toString().trim();
+        String t = Limits.clamp(editTitle.getText().toString(), Limits.BRANCH_TITLE);
         if (t.isEmpty()) {
             return;
         }
@@ -344,6 +346,7 @@ public class BranchesScreen extends BaseScreen {
             if (b.id.equals(editingId)) {
                 editTitle = UiStyles.makeInput(ctx, "Название ветки");
                 editTitle.setText(b.title);
+                Limits.apply(editTitle, Limits.BRANCH_TITLE);
                 card.addView(editTitle);
                 LinearLayout bar = new LinearLayout(ctx);
                 TextView ok = UiStyles.makeActionText(ctx, "Сохранить", 0xFFFF7A1A);

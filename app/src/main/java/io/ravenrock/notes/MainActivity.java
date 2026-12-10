@@ -24,6 +24,7 @@ import io.ravenrock.notes.ui.ContextPopup;
 import io.ravenrock.notes.ui.ImageOverlay;
 import io.ravenrock.notes.ui.MessagesScreen;
 import io.ravenrock.notes.ui.Screen;
+import io.ravenrock.notes.ui.SearchCapsule;
 import io.ravenrock.notes.ui.SearchScreen;
 import io.ravenrock.notes.ui.SectionsScreen;
 import io.ravenrock.notes.ui.TrashScreen;
@@ -52,6 +53,7 @@ public class MainActivity extends Activity implements AppHost {
         contextPopup = new ContextPopup();
         container = (FrameLayout) findViewById(R.id.screen_container);
         searchInput = (EditText) findViewById(R.id.header_search);
+        SearchCapsule.apply(searchInput);
         trashCount = (TextView) findViewById(R.id.trash_count);
         errorBanner = (TextView) findViewById(R.id.error_banner);
         FrameLayout root = (FrameLayout) findViewById(R.id.root_frame);
