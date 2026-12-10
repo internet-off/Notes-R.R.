@@ -480,6 +480,19 @@ public class MessagesScreen extends BaseScreen {
         });
     }
 
+    private void exportSelectedNative() {
+        final List<Message> picked = MessageOps.pickInOrder(messages, sel.getOrderedIds());
+        if (picked.isEmpty()) {
+            return;
+        }
+        host.exportArchive("messages-files.zip", new ArchiveCallback.ExportWriter() {
+            @Override
+            public void writeTo(OutputStream out) throws Exception {
+                ArchiveStore.exportNative(host.files(), picked, out);
+            }
+        });
+    }
+
     private void refreshSelection() {
         adapter.notifyDataSetChanged();
         if (!sel.isActive()) {
@@ -508,6 +521,7 @@ public class MessagesScreen extends BaseScreen {
             acts.add(new ContextPopup.Action("move", "Перенести", false));
         }
         acts.add(new ContextPopup.Action("export", "Экспорт", false));
+        acts.add(new ContextPopup.Action("export_as", "Экспортировать как", false));
         acts.add(new ContextPopup.Action("trash", "В корзину", true));
         if (sel.count() < messages.size()) {
             acts.add(new ContextPopup.Action("all", "Выбрать все", false));
@@ -534,6 +548,8 @@ public class MessagesScreen extends BaseScreen {
                     showMovePicker();
                 } else if ("export".equals(actionId)) {
                     exportSelected();
+                } else if ("export_as".equals(actionId)) {
+                    exportSelectedNative();
                 } else if ("trash".equals(actionId)) {
                     onTrashSelected();
                 } else if ("all".equals(actionId)) {
