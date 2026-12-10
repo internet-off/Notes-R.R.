@@ -147,7 +147,7 @@ public class SectionsScreen extends BaseScreen {
         int idx = indexOfId(sel.getOrderedIds().get(0));
         if (ListOps.move(host.store().sections, idx, delta)) {
             saveIndex();
-            adapter.notifyDataSetChanged();
+            refreshSelection();
         }
     }
 
