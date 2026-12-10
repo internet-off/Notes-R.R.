@@ -7,16 +7,16 @@ import android.util.LruCache;
 import java.io.File;
 
 public class ImageCache {
-    public static final int THUMB_MAX_PX = 640;
+    public static final int THUMB_MAX_PX = 1080;
     private final LruCache<String, Bitmap> cache;
 
     public ImageCache() {
-        int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024L);
-        int cacheKb = Math.max(1024, maxKb / 16);
-        this.cache = new LruCache<String, Bitmap>(cacheKb) {
+        long maxMem = Runtime.getRuntime().maxMemory();
+        int sizeKb = (int) Math.max(4096L, Math.min(32768L, maxMem / 1024L / 12L));
+        cache = new LruCache<String, Bitmap>(sizeKb) {
             @Override
             protected int sizeOf(String key, Bitmap value) {
-                return Math.max(1, value.getByteCount() / 1024);
+                return value.getByteCount() / 1024;
             }
         };
     }
@@ -25,39 +25,44 @@ public class ImageCache {
         if (id == null || file == null || !file.exists()) {
             return null;
         }
-        String key = "t_" + id;
-        Bitmap cached = cache.get(key);
-        if (cached != null && !cached.isRecycled()) {
-            return cached;
+        Bitmap hit = cache.get(id);
+        if (hit != null && !hit.isRecycled()) {
+            return hit;
         }
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            return null;
+        Bitmap bmp = decodeThumb(file, THUMB_MAX_PX);
+        if (bmp != null) {
+            cache.put(id, bmp);
         }
-        BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, THUMB_MAX_PX);
-        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
-        if (decoded != null) {
-            cache.put(key, decoded);
-        }
-        return decoded;
+        return bmp;
     }
 
     public void evict(String id) {
         if (id != null) {
-            cache.remove("t_" + id);
+            cache.remove(id);
         }
     }
 
-    private int computeSampleSize(int width, int height, int maxSidePx) {
-        int sample = 1;
-        int longest = Math.max(width, height);
-        while (longest / sample > maxSidePx) {
-            sample *= 2;
+    public static Bitmap decodeThumb(File file, int maxPx) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return null;
+            }
+            int sample = 1;
+            while (bounds.outWidth / (sample * 2) >= maxPx || bounds.outHeight / (sample * 2) >= maxPx) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            return BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+        } catch (OutOfMemoryError oom) {
+            System.gc();
+            return null;
+        } catch (Exception e) {
+            return null;
         }
-        return sample;
     }
 }

@@ -8,6 +8,7 @@ public final class Limits {
     public static final int SECTION_DESC = 240;
     public static final int BRANCH_TITLE = 80;
     public static final int MAX_ATTACHMENTS = 10;
+    public static final int MAX_TEXT_LEN = 4000;
 
     private Limits() {
     }
