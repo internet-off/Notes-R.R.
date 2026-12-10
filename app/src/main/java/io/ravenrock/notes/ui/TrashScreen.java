@@ -57,10 +57,6 @@ public class TrashScreen extends BaseScreen {
             host.popup().dismiss();
             return true;
         }
-        if (panel.getVisibility() == View.VISIBLE) {
-            panel.setVisibility(View.GONE);
-            return true;
-        }
         if (sel.isActive()) {
             clearSelection();
             return true;
@@ -119,7 +115,6 @@ public class TrashScreen extends BaseScreen {
                 }
             }
             clearSelection();
-            panel.setVisibility(View.GONE);
             saveAndRefresh();
         } catch (Exception e) {
             host.showError("Ошибка восстановления: " + e.getMessage());
@@ -215,7 +210,6 @@ public class TrashScreen extends BaseScreen {
         try {
             TrashRestore.restore(host.store(), item, secId, brId);
             clearSelection();
-            panel.setVisibility(View.GONE);
             saveAndRefresh();
         } catch (Exception e) {
             host.showError("Ошибка восстановления: " + e.getMessage());
@@ -233,92 +227,73 @@ public class TrashScreen extends BaseScreen {
     }
 
     private void pickSectionForRestore(final TrashItem item) {
-        panel.removeAllViews();
-        TextView auto = UiStyles.makeActionText(ctx, "Создать минимальный раздел", 0xFFFF7A1A);
-        auto.setOnClickListener(new View.OnClickListener() {
+        List<String> labels = new ArrayList<String>();
+        labels.add("Создать минимальный раздел");
+        for (int i = 0; i < host.store().sections.size(); i++) labels.add("В: " + host.store().sections.get(i).title);
+        RadioDropdown.show(ctx, panel, labels, 0, new RadioDropdown.OnPickListener() {
             @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                doRestore(item, null, null);
+            public void onPick(int idx) {
+                if (idx == 0) doRestore(item, null, null);
+                else doRestore(item, host.store().sections.get(idx - 1).id, null);
             }
         });
-        panel.addView(auto);
-        for (int i = 0; i < host.store().sections.size(); i++) {
-            final Section s = host.store().sections.get(i);
-            TextView pick = UiStyles.makeActionText(ctx, "В: " + s.title, 0xFFECEEF2);
-            pick.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    doRestore(item, s.id, null);
-                }
-            });
-            panel.addView(pick);
-        }
-        panel.setVisibility(View.VISIBLE);
     }
 
     private void pickBranchForRestore(final TrashItem item) {
-        panel.removeAllViews();
-        TextView auto = UiStyles.makeActionText(ctx, "Создать минимальную ветку", 0xFFFF7A1A);
-        auto.setOnClickListener(new View.OnClickListener() {
+        List<String> labels = new ArrayList<String>();
+        labels.add("Создать минимальную ветку");
+        for (int i = 0; i < host.store().branches.size(); i++) labels.add("В: " + host.store().branches.get(i).title);
+        RadioDropdown.show(ctx, panel, labels, 0, new RadioDropdown.OnPickListener() {
             @Override
-            public void onClick(View v) {
-                Motion.spring(v);
-                doRestore(item, null, null);
-            }
-        });
-        panel.addView(auto);
-        for (int i = 0; i < host.store().branches.size(); i++) {
-            final Branch b = host.store().branches.get(i);
-            TextView pick = UiStyles.makeActionText(ctx, "В: " + b.title, 0xFFECEEF2);
-            pick.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
+            public void onPick(int idx) {
+                if (idx == 0) doRestore(item, null, null);
+                else {
+                    Branch b = host.store().branches.get(idx - 1);
                     doRestore(item, b.sectionId, b.id);
                 }
-            });
-            panel.addView(pick);
-        }
-        panel.setVisibility(View.VISIBLE);
+            }
+        });
     }
 
     private void clearSelection() {
         sel.clear();
         host.selectionBar().hide();
+        renderIdleBar();
         adapter.notifyDataSetChanged();
     }
 
     private void refreshSelection() {
+        host.selectionBar().hide();
         adapter.notifyDataSetChanged();
         if (!sel.isActive()) {
-            host.selectionBar().hide();
+            renderIdleBar();
             return;
         }
-        List<ContextPopup.Action> acts = new ArrayList<ContextPopup.Action>();
-        acts.add(new ContextPopup.Action("restore", "Восстановить", false));
-        acts.add(new ContextPopup.Action("purge", "Удалить", true));
-        if (sel.count() < host.store().trash.size()) {
-            acts.add(new ContextPopup.Action("all", "Выбрать все", false));
-        }
-        host.selectionBar().show(sel.count(), acts, new Runnable() {
+        panel.removeAllViews();
+        panel.setBackgroundColor(0x1FFFFFFF);
+        TextView close = UiStyles.makeActionText(ctx, "✕", 0xFFECEEF2);
+        close.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void run() {
-                clearSelection();
-            }
-        }, new ContextPopup.OnActionListener() {
-            @Override
-            public void onAction(String actionId) {
-                if ("restore".equals(actionId)) {
-                    restoreList(selectedItems());
-                } else if ("purge".equals(actionId)) {
-                    onTrashSelected();
-                } else if ("all".equals(actionId)) {
-                    onSelectAll();
-                }
-            }
+            public void onClick(View v) { Motion.spring(v); clearSelection(); }
         });
+        panel.addView(close);
+        TextView cnt = new TextView(ctx);
+        cnt.setText(String.valueOf(sel.count()));
+        cnt.setTextColor(0xFFFF7A1A);
+        cnt.setTextSize(16f);
+        panel.addView(cnt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView rest = UiStyles.makeActionText(ctx, "Восстановить", 0xFFECEEF2);
+        rest.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { Motion.spring(v); restoreList(selectedItems()); }
+        });
+        panel.addView(rest);
+        TextView del = UiStyles.makeActionText(ctx, "Удалить", 0xFFFF5C5C);
+        del.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { Motion.spring(v); onTrashSelected(); }
+        });
+        panel.addView(del);
     }
 
     private class TrashAdapter extends BaseAdapter {
