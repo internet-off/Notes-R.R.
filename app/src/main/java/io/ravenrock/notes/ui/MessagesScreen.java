@@ -1,4 +1,5 @@
 package io.ravenrock.notes.ui;
+import io.ravenrock.notes.store.Limits;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
