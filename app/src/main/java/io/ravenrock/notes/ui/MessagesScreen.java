@@ -29,6 +29,7 @@ import io.ravenrock.notes.model.Message;
 import io.ravenrock.notes.store.ArchiveImporter;
 import io.ravenrock.notes.store.ArchiveStore;
 import io.ravenrock.notes.store.AtomicFileIo;
+import io.ravenrock.notes.store.BatchSender;
 import io.ravenrock.notes.store.AudioPlayerService;
 import io.ravenrock.notes.store.AudioQueue;
 import io.ravenrock.notes.store.AudioTrack;
@@ -192,14 +193,16 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
     }
 
     private void sendMessage() {
-        String text = input.getText().toString().trim();
-        if (text.isEmpty() && draftFiles.isEmpty()) {
+        String text = input.getText().toString();
+        if (text.trim().isEmpty() && draftFiles.isEmpty()) {
             return;
         }
         long now = System.currentTimeMillis();
-        List<Attachment> files = new ArrayList<Attachment>(draftFiles);
-        Message msg = new Message(AtomicFileIo.newId(), text, now, now, files);
-        messages.add(msg);
+        List<Message> batch = BatchSender.buildMessages(text, draftFiles, now);
+        if (batch.isEmpty()) {
+            return;
+        }
+        messages.addAll(batch);
         if (saveAll()) {
             input.setText("");
             draftFiles.clear();
@@ -207,13 +210,17 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
             adapter.notifyDataSetChanged();
             listView.setSelection(messages.size() - 1);
         } else {
-            messages.remove(msg);
+            messages.removeAll(batch);
         }
     }
 
     @Override
     public void onFilePicked(Uri uri) {
         if (uri == null) {
+            return;
+        }
+        if (pickForEdit && editingId != null && currentAttachmentCount() >= Limits.MAX_ATTACHMENTS) {
+            host.showError("Максимум " + Limits.MAX_ATTACHMENTS + " файлов при правке");
             return;
         }
         try {
@@ -635,43 +642,35 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
         }
     }
 
-    private void buildEditCard(LinearLayout card, Message m) {
+    private void buildEditCard(LinearLayout card, final Message m) {
         editInput = UiStyles.makeInput(ctx, "Текст сообщения");
         editInput.setText(m.text);
         card.addView(editInput);
+
+        List<Attachment> active = new ArrayList<Attachment>();
         for (int i = 0; i < m.attachments.size(); i++) {
-            final Attachment a = m.attachments.get(i);
-            final boolean dropped = editDropIds.contains(a.id);
-            String label = (dropped ? "Вернуть: " : "Убрать: ") + a.name;
-            TextView row = UiStyles.makeActionText(ctx, label, dropped ? 0xFFFF7A1A : 0xFFFF5C5C);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    if (dropped) {
-                        editDropIds.remove(a.id);
-                    } else {
-                        editDropIds.add(a.id);
-                    }
-                    adapter.notifyDataSetChanged();
-                }
-            });
-            card.addView(row);
+            Attachment a = m.attachments.get(i);
+            if (!editDropIds.contains(a.id)) {
+                active.add(a);
+            }
         }
-        for (int i = 0; i < editNewFiles.size(); i++) {
-            final Attachment a = editNewFiles.get(i);
-            TextView row = UiStyles.makeActionText(ctx, "Убрать новый: " + a.name, 0xFF8F96A3);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Motion.spring(v);
-                    editNewFiles.remove(a);
+        active.addAll(editNewFiles);
+
+        LinearLayout strip = new LinearLayout(ctx);
+        strip.setOrientation(LinearLayout.VERTICAL);
+        DraftStrip.render(ctx, host, strip, active, new DraftStrip.OnRemoveListener() {
+            @Override
+            public void onRemove(Attachment a) {
+                if (editNewFiles.remove(a)) {
                     host.files().deleteIfUnused(a.id, TrashOps.collectReferencedAttachmentIds(host.store()));
-                    adapter.notifyDataSetChanged();
+                } else {
+                    editDropIds.add(a.id);
                 }
-            });
-            card.addView(row);
-        }
+                adapter.notifyDataSetChanged();
+            }
+        });
+        card.addView(strip);
+
         LinearLayout bar = new LinearLayout(ctx);
         TextView addFile = UiStyles.makeActionText(ctx, "Файл", 0xFFECEEF2);
         addFile.setOnClickListener(new View.OnClickListener() {
