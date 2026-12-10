@@ -5,81 +5,52 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
-import android.widget.FrameLayout;
+import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.ravenrock.notes.R;
 import io.ravenrock.notes.store.AttachmentStore;
 
-public class ImageOverlay extends FrameLayout {
+public class ImageOverlay extends LinearLayout {
     public interface OnJumpListener {
         void onJumpToMessage(String messageId);
     }
 
-    private static final int MAX_SIDE_PX = 1280;
-    private final AttachmentStore store;
-    private final ImageView imageView;
-    private final TextView addressView;
+    private final AttachmentStore files;
+    private final ZoomImageView photoView;
+    private final TextView titleView;
+    private final TextView counterView;
     private final List<BranchImage> items = new ArrayList<BranchImage>();
-    private OnJumpListener jumpListener;
     private int index;
-    private Bitmap currentBitmap;
-    private float downX;
+    private Bitmap currentBmp;
+    private OnJumpListener jumpListener;
 
-    public ImageOverlay(Context ctx, AttachmentStore store) {
+    public ImageOverlay(Context ctx, AttachmentStore files) {
         super(ctx);
-        this.store = store;
-        setBackgroundColor(0xF5000000);
+        this.files = files;
+        setOrientation(VERTICAL);
+        setBackgroundColor(0xFF000000);
         setClickable(true);
         setVisibility(GONE);
 
-        imageView = new ImageView(ctx);
-        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        addView(imageView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        LinearLayout top = new LinearLayout(ctx);
+        top.setOrientation(HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackgroundColor(0xFF12141A);
+        top.setMinimumHeight(UiStyles.dp(ctx, 52));
+        top.setPadding(UiStyles.dp(ctx, 4), 0, UiStyles.dp(ctx, 4), 0);
 
-        float d = ctx.getResources().getDisplayMetrics().density;
-        addressView = new TextView(ctx);
-        addressView.setTextColor(0xFFFF7A1A);
-        addressView.setTextSize(14f);
-        addressView.setSingleLine(true);
-        addressView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        addressView.setGravity(Gravity.CENTER_VERTICAL);
-        addressView.setMinimumHeight((int) (48 * d));
-        addressView.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (items.isEmpty()) {
-                    return;
-                }
-                Motion.spring(v);
-                String targetId = items.get(index).messageId;
-                hide();
-                if (jumpListener != null && targetId != null) {
-                    jumpListener.onJumpToMessage(targetId);
-                }
-            }
-        });
-        LayoutParams cp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        cp.gravity = Gravity.TOP | Gravity.START;
-        cp.leftMargin = (int) (16 * d);
-        cp.rightMargin = (int) (96 * d);
-        cp.topMargin = (int) (4 * d);
-        addView(addressView, cp);
-
-        TextView closeBtn = new TextView(ctx);
-        closeBtn.setText("Закрыть");
-        closeBtn.setTextColor(0xFFECEEF2);
-        closeBtn.setTextSize(15f);
-        closeBtn.setGravity(Gravity.CENTER);
-        closeBtn.setMinimumWidth((int) (48 * d));
-        closeBtn.setMinimumHeight((int) (48 * d));
+        ImageView closeBtn = new ImageView(ctx);
+        closeBtn.setImageResource(R.drawable.ic_close);
+        closeBtn.setScaleType(ImageView.ScaleType.CENTER);
+        int sz = UiStyles.dp(ctx, 48);
         closeBtn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -87,29 +58,64 @@ public class ImageOverlay extends FrameLayout {
                 hide();
             }
         });
-        LayoutParams bp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        bp.gravity = Gravity.TOP | Gravity.END;
-        bp.rightMargin = (int) (8 * d);
-        bp.topMargin = (int) (4 * d);
-        addView(closeBtn, bp);
+        top.addView(closeBtn, new LayoutParams(sz, sz));
+
+        LinearLayout info = new LinearLayout(ctx);
+        info.setOrientation(VERTICAL);
+        titleView = new TextView(ctx);
+        titleView.setTextColor(0xFFECEEF2);
+        titleView.setTextSize(14f);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        info.addView(titleView);
+
+        counterView = new TextView(ctx);
+        counterView.setTextColor(0xFF8F96A3);
+        counterView.setTextSize(12f);
+        info.addView(counterView);
+        top.addView(info, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView jumpBtn = new ImageView(ctx);
+        jumpBtn.setImageResource(R.drawable.ic_jump);
+        jumpBtn.setScaleType(ImageView.ScaleType.CENTER);
+        jumpBtn.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Motion.spring(v);
+                if (!items.isEmpty() && jumpListener != null) {
+                    String msgId = items.get(index).messageId;
+                    hide();
+                    jumpListener.onJumpToMessage(msgId);
+                }
+            }
+        });
+        top.addView(jumpBtn, new LayoutParams(sz, sz));
+        addView(top, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        photoView = new ZoomImageView(ctx);
+        photoView.setOnSwipeListener(new ZoomImageView.OnSwipeListener() {
+            @Override
+            public void onSwipe(int delta) {
+                step(delta);
+            }
+        });
+        addView(photoView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     public void setOnJumpListener(OnJumpListener listener) {
-        this.jumpListener = listener;
+        jumpListener = listener;
     }
 
     public boolean isOpen() {
         return getVisibility() == VISIBLE;
     }
 
-    public void show(List<BranchImage> branchImages, int startIndex) {
-        items.clear();
-        if (branchImages != null) {
-            items.addAll(branchImages);
-        }
-        if (items.isEmpty()) {
+    public void show(List<BranchImage> gallery, int startIndex) {
+        if (gallery == null || gallery.isEmpty()) {
             return;
         }
+        items.clear();
+        items.addAll(gallery);
         index = Math.max(0, Math.min(startIndex, items.size() - 1));
         setVisibility(VISIBLE);
         render();
@@ -117,71 +123,46 @@ public class ImageOverlay extends FrameLayout {
 
     public void hide() {
         setVisibility(GONE);
-        imageView.setImageDrawable(null);
-        if (currentBitmap != null && !currentBitmap.isRecycled()) {
-            currentBitmap.recycle();
+        photoView.setImageBitmap(null);
+        if (currentBmp != null && !currentBmp.isRecycled()) {
+            currentBmp.recycle();
+            currentBmp = null;
         }
-        currentBitmap = null;
     }
 
     public void step(int delta) {
-        if (!isOpen() || items.isEmpty()) {
+        if (items.size() <= 1) {
             return;
         }
-        int n = items.size();
-        index = ((index + delta) % n + n) % n;
+        index = (index + delta + items.size()) % items.size();
         render();
     }
 
-    @Override
-    public boolean onTouchEvent(MotionEvent ev) {
-        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            downX = ev.getX();
-            return true;
-        }
-        if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
-            float dx = ev.getX() - downX;
-            int minSwipe = ViewConfiguration.get(getContext()).getScaledTouchSlop() * 4;
-            if (dx <= -minSwipe) {
-                step(1);
-            } else if (dx >= minSwipe) {
-                step(-1);
-            }
-            return true;
-        }
-        return super.onTouchEvent(ev);
-    }
-
     private void render() {
-        if (currentBitmap != null && !currentBitmap.isRecycled()) {
-            currentBitmap.recycle();
+        BranchImage bi = items.get(index);
+        titleView.setText(bi.attachment.name);
+        counterView.setText((index + 1) + " / " + items.size() + " • Сообщение #" + bi.messageNumber);
+        if (currentBmp != null && !currentBmp.isRecycled()) {
+            currentBmp.recycle();
+            currentBmp = null;
         }
-        BranchImage cur = items.get(index);
-        File f = store.fileFor(cur.attachment.id);
-        currentBitmap = decode(f);
-        imageView.setImageBitmap(currentBitmap);
-        String name = cur.attachment.name == null ? cur.attachment.id : cur.attachment.name;
-        addressView.setText((index + 1) + " / " + items.size() + " · " + name + " · к #" + cur.messageNumber);
+        File f = files.fileFor(bi.attachment.id);
+        if (f.exists()) {
+            currentBmp = decodeBounded(f, 2048);
+        }
+        photoView.setImageBitmap(currentBmp);
     }
 
-    private Bitmap decode(File f) {
-        if (!f.exists()) {
-            return null;
-        }
-        BitmapFactory.Options b = new BitmapFactory.Options();
-        b.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(f.getAbsolutePath(), b);
-        if (b.outWidth <= 0 || b.outHeight <= 0) {
-            return null;
-        }
+    private static Bitmap decodeBounded(File f, int maxPx) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
         int sample = 1;
-        int longest = Math.max(b.outWidth, b.outHeight);
-        while (longest / sample > MAX_SIDE_PX) {
+        while (bounds.outWidth / sample > maxPx || bounds.outHeight / sample > maxPx) {
             sample *= 2;
         }
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = sample;
-        o.inPreferredConfig = Bitmap.Config.RGB_565;
-        return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = sample;
+        return BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
     }
 }
