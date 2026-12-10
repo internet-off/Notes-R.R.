@@ -125,6 +125,8 @@ public final class SearchEngine {
                 collectLinks(b, m, q, prefix, out);
             }
         }
+    }
+
     private static void collectAttachments(Branch b, Message m, String q,
             boolean wantPhotos, String prefix, List<Hit> out) {
         if (m.attachments == null) {
