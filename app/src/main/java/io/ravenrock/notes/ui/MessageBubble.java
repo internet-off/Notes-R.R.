@@ -202,16 +202,22 @@ public final class MessageBubble {
 
     private static void addDocs(Context ctx, LinearLayout parent,
             final String msgId, List<Attachment> docs, final Callbacks cb) {
+        AudioTrack active = AudioPlayerService.getCurrentTrack();
+        String activeId = active != null ? active.attachment.id : null;
         for (int i = 0; i < docs.size(); i++) {
             final Attachment a = docs.get(i);
             if (a.isAudio()) {
+                boolean isCurrent = a.id.equals(activeId);
+                boolean playingThis = isCurrent && AudioPlayerService.isPlaying();
+                LinearLayout box = new LinearLayout(ctx);
+                box.setOrientation(LinearLayout.VERTICAL);
+
                 LinearLayout audioRow = new LinearLayout(ctx);
                 audioRow.setOrientation(LinearLayout.HORIZONTAL);
                 audioRow.setGravity(Gravity.CENTER_VERTICAL);
                 audioRow.setMinimumHeight(UiStyles.dp(ctx, 44));
 
                 ImageView playBtn = new ImageView(ctx);
-                boolean playingThis = AudioPlayerService.isPlayingAttachment(a.id);
                 playBtn.setImageResource(playingThis ? R.drawable.ic_pause : R.drawable.ic_play);
                 playBtn.setScaleType(ImageView.ScaleType.CENTER);
                 int bsz = UiStyles.dp(ctx, 40);
@@ -219,61 +225,107 @@ public final class MessageBubble {
                     @Override
                     public void onClick(View v) {
                         Motion.spring(v);
-                        if (cb.isSelectionActive()) {
-                            cb.onToggleSelect(msgId);
-                        } else {
-                            cb.onPlayAudio(a);
-                        }
+                        if (cb.isSelectionActive()) cb.onToggleSelect(msgId);
+                        else cb.onPlayAudio(a);
                     }
                 });
                 audioRow.addView(playBtn, new LinearLayout.LayoutParams(bsz, bsz));
 
                 TextView title = new TextView(ctx);
                 title.setText(a.name);
-                title.setTextColor(playingThis ? 0xFFFF7A1A : 0xFFECEEF2);
+                title.setTextColor(isCurrent ? 0xFFFF7A1A : 0xFFECEEF2);
                 title.setTextSize(14f);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 audioRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                box.addView(audioRow);
 
-                ItemTouchTrigger.bind(audioRow, new ItemTouchTrigger.Listener() {
+                if (isCurrent) addInlineScrubber(ctx, box, a.id);
+
+                ItemTouchTrigger.bind(box, new ItemTouchTrigger.Listener() {
                     @Override
                     public void onTap(View v) {
-                        if (cb.isSelectionActive()) {
-                            cb.onToggleSelect(msgId);
-                        } else {
-                            cb.onPlayAudio(a);
-                        }
+                        if (cb.isSelectionActive()) cb.onToggleSelect(msgId);
+                        else cb.onPlayAudio(a);
                     }
-
                     @Override
                     public void onContext(View v, int rawX, int rawY) {
                         cb.onContext(v, rawX, rawY, msgId);
                     }
                 });
-                parent.addView(audioRow);
+                parent.addView(box);
                 continue;
             }
-            TextView row = UiStyles.makeActionText(ctx, a.name, 0xFFFF7A1A);
-            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            row.setPadding(0, 0, 0, 0);
-            ItemTouchTrigger.bind(row, new ItemTouchTrigger.Listener() {
-                @Override
-                public void onTap(View v) {
-                    if (cb.isSelectionActive()) {
-                        cb.onToggleSelect(msgId);
-                    } else {
-                        cb.onOpenAttachment(a);
-                    }
-                }
-
-                @Override
-                public void onContext(View v, int rawX, int rawY) {
-                    cb.onContext(v, rawX, rawY, msgId);
-                }
-            });
-            parent.addView(row);
+            parent.addView(buildFileTile(ctx, msgId, a, cb, i > 0));
         }
+    }
+
+    private static View buildFileTile(Context ctx, final String msgId, final Attachment a,
+            final Callbacks cb, boolean topGap) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = UiStyles.dp(ctx, 8);
+        card.setPadding(pad, pad, UiStyles.dp(ctx, 10), pad);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF12141A);
+        bg.setStroke(UiStyles.dp(ctx, 1), 0xFF222630);
+        bg.setCornerRadius(UiStyles.dp(ctx, 12));
+        card.setBackground(bg);
+
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (topGap) cp.topMargin = UiStyles.dp(ctx, 6);
+        card.setLayoutParams(cp);
+
+        String ext = fileExt(a.name);
+        TextView badge = new TextView(ctx);
+        badge.setText(ext);
+        badge.setTextColor(0xFFFFFFFF);
+        badge.setTextSize(11f);
+        badge.setGravity(Gravity.CENTER);
+        badge.setSingleLine(true);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(extColor(ext));
+        badgeBg.setCornerRadius(UiStyles.dp(ctx, 9));
+        badge.setBackground(badgeBg);
+        int bsz = UiStyles.dp(ctx, 40);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(bsz, bsz);
+        bp.rightMargin = UiStyles.dp(ctx, 10);
+        card.addView(badge, bp);
+
+        LinearLayout info = new LinearLayout(ctx);
+        info.setOrientation(LinearLayout.VERTICAL);
+
+        TextView name = new TextView(ctx);
+        name.setText(a.name);
+        name.setTextColor(0xFFECEEF2);
+        name.setTextSize(14f);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        info.addView(name);
+
+        TextView meta = new TextView(ctx);
+        meta.setText(fmtSize(a.size) + (ext.isEmpty() ? "" : " · " + ext));
+        meta.setTextColor(0xFF8F96A3);
+        meta.setTextSize(11f);
+        info.addView(meta);
+
+        card.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ItemTouchTrigger.bind(card, new ItemTouchTrigger.Listener() {
+            @Override
+            public void onTap(View v) {
+                if (cb.isSelectionActive()) cb.onToggleSelect(msgId);
+                else cb.onOpenAttachment(a);
+            }
+            @Override
+            public void onContext(View v, int rawX, int rawY) {
+                cb.onContext(v, rawX, rawY, msgId);
+            }
+        });
+        return card;
     }
 
     private static void addInlineScrubber(Context ctx, final LinearLayout container, final String trackId) {
