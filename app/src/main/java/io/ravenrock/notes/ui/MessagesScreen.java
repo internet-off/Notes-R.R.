@@ -19,9 +19,7 @@ import java.util.Set;
 
 import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Attachment;
-import io.ravenrock.notes.model.Branch;
 import io.ravenrock.notes.model.Message;
-import io.ravenrock.notes.model.Section;
 import io.ravenrock.notes.store.AtomicFileIo;
 import io.ravenrock.notes.store.ListOps;
 import io.ravenrock.notes.store.MessageOps;
