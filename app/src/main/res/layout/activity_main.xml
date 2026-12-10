@@ -59,18 +59,9 @@
                 android:paddingRight="8dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_trash" />
-
-                <TextView
-                    android:id="@+id/trash_count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingLeft="4dp"
-                    android:text="0"
-                    android:textColor="@color/muted"
-                    android:textSize="14sp" />
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_settings" />
             </LinearLayout>
         </LinearLayout>
 

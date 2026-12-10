@@ -27,6 +27,7 @@ import io.ravenrock.notes.ui.Screen;
 import io.ravenrock.notes.ui.SearchCapsule;
 import io.ravenrock.notes.ui.SearchScreen;
 import io.ravenrock.notes.ui.SectionsScreen;
+import io.ravenrock.notes.ui.SettingsScreen;
 import io.ravenrock.notes.ui.TrashScreen;
 
 public class MainActivity extends Activity implements AppHost {
@@ -37,7 +38,6 @@ public class MainActivity extends Activity implements AppHost {
     private ContextPopup contextPopup;
     private FrameLayout container;
     private EditText searchInput;
-    private TextView trashCount;
     private TextView errorBanner;
     private ImageOverlay imageOverlay;
     private Screen current;
@@ -54,7 +54,6 @@ public class MainActivity extends Activity implements AppHost {
         container = (FrameLayout) findViewById(R.id.screen_container);
         searchInput = (EditText) findViewById(R.id.header_search);
         SearchCapsule.apply(searchInput);
-        trashCount = (TextView) findViewById(R.id.trash_count);
         errorBanner = (TextView) findViewById(R.id.error_banner);
         FrameLayout root = (FrameLayout) findViewById(R.id.root_frame);
         imageOverlay = new ImageOverlay(this, attachmentStore);
@@ -83,7 +82,7 @@ public class MainActivity extends Activity implements AppHost {
         findViewById(R.id.btn_trash).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openTrash();
+                openSettings();
             }
         });
         searchInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -117,7 +116,12 @@ public class MainActivity extends Activity implements AppHost {
         showScreen(new SectionsScreen(this, this));
     }
 
-    private void openTrash() {
+    private void openSettings() {
+        showScreen(new SettingsScreen(this, this));
+    }
+
+    @Override
+    public void openTrash() {
         showScreen(new TrashScreen(this, this));
     }
 
@@ -157,7 +161,6 @@ public class MainActivity extends Activity implements AppHost {
 
     @Override
     public void refreshTrashCount() {
-        trashCount.setText(String.valueOf(noteStore.trash.size()));
     }
 
     @Override
@@ -222,9 +225,7 @@ public class MainActivity extends Activity implements AppHost {
 
     @Override
     public void onBackPressed() {
-        if (!stepBack()) {
-            super.onBackPressed();
-        }
+        stepBack();
     }
 
     @Override

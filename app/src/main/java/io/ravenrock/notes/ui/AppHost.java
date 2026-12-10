@@ -13,6 +13,7 @@ public interface AppHost {
     ContextPopup popup();
     void showError(String msg);
     void refreshTrashCount();
+    void openTrash();
     void openSection(String sectionId);
     void openBranch(String sectionId, String branchId, String focusMessageId);
     void openImageOverlay(List<BranchImage> images, int startIndex);

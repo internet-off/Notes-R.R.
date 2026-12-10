@@ -8,7 +8,7 @@ import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListPopupWindow;
+import android.widget.PopupWindow;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -25,6 +25,7 @@ import io.ravenrock.notes.model.Message;
 import io.ravenrock.notes.store.AtomicFileIo;
 import io.ravenrock.notes.store.ListOps;
 import io.ravenrock.notes.store.MessageOps;
+import io.ravenrock.notes.store.Prefs;
 import io.ravenrock.notes.store.TrashOps;
 import io.ravenrock.notes.store.TrashRestore;
 
@@ -40,7 +41,7 @@ public class MessagesScreen extends BaseScreen {
     private final Set<String> editDropIds = new HashSet<String>();
     private final LinearLayout root;
     private final ListView listView;
-    private ListPopupWindow movePopup;
+    private PopupWindow movePopup;
     private final LinearLayout draftStrip;
     private final EditText input;
     private final BaseAdapter adapter;
@@ -380,29 +381,37 @@ public class MessagesScreen extends BaseScreen {
     }
 
     private void openAttachment(final Attachment target) {
+        if (target.isImage() && Prefs.useBuiltinImageViewer(ctx)) {
+            openBuiltinGallery(target);
+            return;
+        }
         FileOpener.open(ctx, target, new FileOpener.ImageFallback() {
             @Override
             public void openImage(Attachment ignored) {
-                List<BranchImage> gallery = new ArrayList<BranchImage>();
-                int start = 0;
-                for (int i = 0; i < messages.size(); i++) {
-                    Message m = messages.get(i);
-                    if (m.attachments == null) {
-                        continue;
-                    }
-                    for (int j = 0; j < m.attachments.size(); j++) {
-                        Attachment a = m.attachments.get(j);
-                        if (a != null && a.isImage()) {
-                            if (a.id.equals(target.id)) {
-                                start = gallery.size();
-                            }
-                            gallery.add(new BranchImage(a, m.id, i + 1));
-                        }
-                    }
-                }
-                host.openImageOverlay(gallery, start);
+                openBuiltinGallery(target);
             }
         });
+    }
+
+    private void openBuiltinGallery(Attachment target) {
+        List<BranchImage> gallery = new ArrayList<BranchImage>();
+        int start = 0;
+        for (int i = 0; i < messages.size(); i++) {
+            Message m = messages.get(i);
+            if (m.attachments == null) {
+                continue;
+            }
+            for (int j = 0; j < m.attachments.size(); j++) {
+                Attachment a = m.attachments.get(j);
+                if (a != null && a.isImage()) {
+                    if (a.id.equals(target.id)) {
+                        start = gallery.size();
+                    }
+                    gallery.add(new BranchImage(a, m.id, i + 1));
+                }
+            }
+        }
+        host.openImageOverlay(gallery, start);
     }
 
     private void openMenu(View anchor, int rawX, int rawY, String id) {
