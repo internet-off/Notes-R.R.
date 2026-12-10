@@ -20,10 +20,13 @@ import java.util.List;
 import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Attachment;
 import io.ravenrock.notes.model.Section;
+import io.ravenrock.notes.store.AudioPlayerService;
+import io.ravenrock.notes.store.AudioQueue;
+import io.ravenrock.notes.store.AudioTrack;
 import io.ravenrock.notes.store.Prefs;
 import io.ravenrock.notes.store.SearchEngine;
 
-public class SearchScreen extends BaseScreen {
+public class SearchScreen extends BaseScreen implements AudioPlayerService.Listener {
     private static final String[] TAB_NAMES = new String[]{"Все", "Фото", "Файлы", "Ссылки"};
 
     private final Context ctx;
@@ -104,6 +107,7 @@ public class SearchScreen extends BaseScreen {
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        AudioPlayerService.addListener(this);
         runSearch(this.query);
     }
 
@@ -122,6 +126,11 @@ public class SearchScreen extends BaseScreen {
     @Override
     public View getView() {
         return root;
+    }
+
+    @Override
+    public void onAudioStateChanged() {
+        adapter.notifyDataSetChanged();
     }
 
     @Override
@@ -209,6 +218,16 @@ public class SearchScreen extends BaseScreen {
         host.openBranch(h.sectionId, h.branchId, h.messageId);
     }
 
+    private void playFromSearch(Attachment a) {
+        AudioTrack cur = AudioPlayerService.getCurrentTrack();
+        if (cur != null && cur.attachment.id.equals(a.id)) {
+            AudioPlayerService.toggle(ctx);
+            return;
+        }
+        AudioQueue.Built built = AudioQueue.buildFromSearch(host.files(), hits, a.id);
+        AudioPlayerService.startQueue(ctx, host.files(), built.tracks, built.startIndex);
+    }
+
     private class HitAdapter extends BaseAdapter {
         @Override
         public int getCount() {
@@ -235,7 +254,23 @@ public class SearchScreen extends BaseScreen {
             card.setPadding(p, p, p, p);
             UiStyles.styleCard(card, ctx, false);
 
-            if (SearchEngine.KIND_PHOTO.equals(h.kind) && h.attachment != null) {
+            if (h.attachment != null && h.attachment.isAudio()) {
+                ImageView playBtn = new ImageView(ctx);
+                boolean playingThis = AudioPlayerService.isPlayingAttachment(h.attachment.id);
+                playBtn.setImageResource(playingThis ? R.drawable.ic_pause : R.drawable.ic_play);
+                playBtn.setScaleType(ImageView.ScaleType.CENTER);
+                int psz = UiStyles.dp(ctx, 44);
+                LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(psz, psz);
+                pp.rightMargin = UiStyles.dp(ctx, 6);
+                playBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Motion.spring(v);
+                        playFromSearch(h.attachment);
+                    }
+                });
+                card.addView(playBtn, pp);
+            } else if (SearchEngine.KIND_PHOTO.equals(h.kind) && h.attachment != null) {
                 ImageView iv = new ImageView(ctx);
                 Bitmap bmp = host.images().getThumb(h.attachment.id,
                     host.files().fileFor(h.attachment.id));

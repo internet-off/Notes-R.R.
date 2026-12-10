@@ -17,7 +17,12 @@ import java.util.List;
 import io.ravenrock.notes.store.AttachmentStore;
 import io.ravenrock.notes.store.ImageCache;
 import io.ravenrock.notes.store.NoteStore;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+
+import io.ravenrock.notes.store.AudioTrack;
 import io.ravenrock.notes.ui.AppHost;
+import io.ravenrock.notes.ui.AudioDrawerOverlay;
 import io.ravenrock.notes.ui.ArchiveCallback;
 import io.ravenrock.notes.ui.BranchImage;
 import io.ravenrock.notes.ui.BranchesScreen;
@@ -47,6 +52,10 @@ public class MainActivity extends Activity implements AppHost {
     private TextView errorBanner;
     private ImageOverlay imageOverlay;
     private ViewerOverlay viewerOverlay;
+    private AudioDrawerOverlay audioDrawer;
+    private float edgeDownX;
+    private float edgeDownY;
+    private boolean edgeArmed;
     private Screen current;
     private Screen beforeSettings;
     private String activeSectionId;
@@ -93,6 +102,14 @@ public class MainActivity extends Activity implements AppHost {
             }
         });
         root.addView(viewerOverlay);
+        audioDrawer = new AudioDrawerOverlay(this);
+        audioDrawer.setOnJumpListener(new AudioDrawerOverlay.OnJumpListener() {
+            @Override
+            public void onJump(AudioTrack track) {
+                openBranch(track.sectionId, track.branchId, track.messageId);
+            }
+        });
+        root.addView(audioDrawer);
         errorBanner.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -333,6 +350,10 @@ public class MainActivity extends Activity implements AppHost {
             imageOverlay.hide();
             return true;
         }
+        if (audioDrawer.isOpen()) {
+            audioDrawer.close();
+            return true;
+        }
         if (viewerOverlay.isOpen()) {
             viewerOverlay.hide();
             return true;
@@ -360,6 +381,31 @@ public class MainActivity extends Activity implements AppHost {
     @Override
     public void onBackPressed() {
         stepBack();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (!audioDrawer.isOpen() && !imageOverlay.isOpen() && !viewerOverlay.isOpen()) {
+            int edgePx = (int) (28 * getResources().getDisplayMetrics().density);
+            int slop = ViewConfiguration.get(this).getScaledTouchSlop() * 2;
+            int act = ev.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) {
+                edgeDownX = ev.getX();
+                edgeDownY = ev.getY();
+                edgeArmed = edgeDownX <= edgePx;
+            } else if (act == MotionEvent.ACTION_MOVE && edgeArmed) {
+                float dx = ev.getX() - edgeDownX;
+                float dy = Math.abs(ev.getY() - edgeDownY);
+                if (dx > slop && dx > dy * 1.4f) {
+                    edgeArmed = false;
+                    audioDrawer.open();
+                    return true;
+                }
+            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                edgeArmed = false;
+            }
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override
