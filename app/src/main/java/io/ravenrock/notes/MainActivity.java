@@ -68,6 +68,13 @@ public class MainActivity extends Activity implements AppHost {
         setContentView(R.layout.activity_main);
         noteStore = new NoteStore(getFilesDir());
         attachmentStore = new AttachmentStore(getFilesDir());
+        io.ravenrock.notes.store.AudioPlayerService.bindStores(noteStore, attachmentStore);
+        noteStore.setOnMutated(new Runnable() {
+            @Override
+            public void run() {
+                io.ravenrock.notes.store.AudioPlayerService.refreshQueue(MainActivity.this);
+            }
+        });
         imageCache = new ImageCache();
         contextPopup = new ContextPopup();
         selectionBar = new SelectionBar(this);

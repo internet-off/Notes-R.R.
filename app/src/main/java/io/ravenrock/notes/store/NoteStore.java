@@ -19,6 +19,17 @@ public class NoteStore {
     public final List<Section> sections = new ArrayList<Section>();
     public final List<Branch> branches = new ArrayList<Branch>();
     public final List<TrashItem> trash = new ArrayList<TrashItem>();
+    private Runnable onMutated;
+
+    public void setOnMutated(Runnable r) {
+        this.onMutated = r;
+    }
+
+    private void fireMutated() {
+        if (onMutated != null) {
+            onMutated.run();
+        }
+    }
 
     public NoteStore(File rootDir) {
         this.rootDir = rootDir;
@@ -84,6 +95,7 @@ public class NoteStore {
         root.put("branches", bArr);
         root.put("trash", tArr);
         AtomicFileIo.writeUtf8Atomic(new File(rootDir, "index.json"), root.toString());
+        fireMutated();
     }
 
     public List<Message> loadBranch(String branchId) throws IOException, JSONException {
@@ -115,6 +127,7 @@ public class NoteStore {
                 break;
             }
         }
+        fireMutated();
     }
 
     public void deleteBranchFile(String branchId) {
@@ -122,5 +135,6 @@ public class NoteStore {
         if (file.exists()) {
             file.delete();
         }
+        fireMutated();
     }
 }
