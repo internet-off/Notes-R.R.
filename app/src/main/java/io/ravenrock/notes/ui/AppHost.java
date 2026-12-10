@@ -20,6 +20,7 @@ public interface AppHost {
     void openBranch(String sectionId, String branchId, String focusMessageId);
     void openImageOverlay(List<BranchImage> images, int startIndex);
     void openViewerOverlay(List<SearchEngine.Hit> hits, int startIndex);
+    void openTextEditor(io.ravenrock.notes.model.Attachment attachment);
     void pickFile();
     void copyText(String text);
     void exportArchive(String suggestedName, ArchiveCallback.ExportWriter writer);

@@ -52,6 +52,7 @@ public class MainActivity extends Activity implements AppHost {
     private TextView errorBanner;
     private ImageOverlay imageOverlay;
     private ViewerOverlay viewerOverlay;
+    private TextEditorOverlay textEditorOverlay;
     private AudioDrawerOverlay audioDrawer;
     private float edgeDownX;
     private float edgeDownY;
@@ -109,6 +110,14 @@ public class MainActivity extends Activity implements AppHost {
             }
         });
         root.addView(viewerOverlay);
+        textEditorOverlay = new TextEditorOverlay(this);
+        textEditorOverlay.setOnSavedListener(new TextEditorOverlay.OnSavedListener() {
+            @Override
+            public void onAttachmentSaved(io.ravenrock.notes.model.Attachment a) {
+                if (current instanceof MessagesScreen) ((MessagesScreen) current).onAttachmentUpdated();
+            }
+        });
+        root.addView(textEditorOverlay);
         audioDrawer = new AudioDrawerOverlay(this);
         audioDrawer.setOnJumpListener(new AudioDrawerOverlay.OnJumpListener() {
             @Override
@@ -271,6 +280,11 @@ public class MainActivity extends Activity implements AppHost {
     }
 
     @Override
+    public void openTextEditor(io.ravenrock.notes.model.Attachment a) {
+        if (a != null) textEditorOverlay.open(a, attachmentStore.fileFor(a.id));
+    }
+
+    @Override
     public void pickFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -361,6 +375,10 @@ public class MainActivity extends Activity implements AppHost {
             audioDrawer.close();
             return true;
         }
+        if (textEditorOverlay.isOpen()) {
+            textEditorOverlay.hide();
+            return true;
+        }
         if (viewerOverlay.isOpen()) {
             viewerOverlay.hide();
             return true;
@@ -392,7 +410,7 @@ public class MainActivity extends Activity implements AppHost {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (!audioDrawer.isOpen() && !imageOverlay.isOpen() && !viewerOverlay.isOpen()) {
+        if (!audioDrawer.isOpen() && !imageOverlay.isOpen() && !viewerOverlay.isOpen() && !textEditorOverlay.isOpen()) {
             int edgePx = (int) (28 * getResources().getDisplayMetrics().density);
             int slop = ViewConfiguration.get(this).getScaledTouchSlop() * 2;
             int act = ev.getActionMasked();

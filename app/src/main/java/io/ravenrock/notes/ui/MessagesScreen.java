@@ -432,7 +432,16 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
         }
     }
 
+    public void onAttachmentUpdated() {
+        saveAll();
+        adapter.notifyDataSetChanged();
+    }
+
     private void openAttachment(final Attachment target) {
+        if (target.isText()) {
+            host.openTextEditor(target);
+            return;
+        }
         if (target.isImage() && Prefs.useBuiltinImageViewer(ctx)) {
             openBuiltinGallery(target);
             return;

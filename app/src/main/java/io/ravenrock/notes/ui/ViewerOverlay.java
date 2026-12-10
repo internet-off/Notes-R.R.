@@ -191,7 +191,8 @@ public class ViewerOverlay extends LinearLayout {
                 host.showError("Не удалось открыть ссылку");
             }
         } else if (h.attachment != null) {
-            FileOpener.open(getContext(), h.attachment, null);
+            if (h.attachment.isText()) host.openTextEditor(h.attachment);
+            else FileOpener.open(getContext(), h.attachment, null);
         }
     }
 
