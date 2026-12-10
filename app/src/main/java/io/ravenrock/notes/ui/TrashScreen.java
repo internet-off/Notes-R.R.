@@ -36,14 +36,14 @@ public class TrashScreen extends BaseScreen {
         panel.setMinimumHeight(UiStyles.dp(ctx, 50));
         int pp = UiStyles.dp(ctx, 8);
         panel.setPadding(pp, 0, pp, 0);
-        root.addView(panel);
-        renderIdleBar();
-
         ListView list = UiStyles.makeListView(ctx, host.popup());
         adapter = new TrashAdapter();
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        root.addView(panel);
+        renderIdleBar();
     }
 
     @Override

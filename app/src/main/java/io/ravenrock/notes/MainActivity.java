@@ -78,7 +78,7 @@ public class MainActivity extends Activity implements AppHost {
         imageCache = new ImageCache();
         contextPopup = new ContextPopup();
         selectionBar = new SelectionBar(this);
-        ((android.widget.LinearLayout) findViewById(R.id.header_bar).getParent()).addView(selectionBar, 1);
+        ((android.widget.LinearLayout) findViewById(R.id.header_bar).getParent()).addView(selectionBar);
         container = (FrameLayout) findViewById(R.id.screen_container);
         searchInput = (EditText) findViewById(R.id.header_search);
         SearchCapsule.apply(findViewById(R.id.search_capsule), searchInput);
