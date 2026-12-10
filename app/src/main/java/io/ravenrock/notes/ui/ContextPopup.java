@@ -55,8 +55,8 @@ public class ContextPopup {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF1B1F27);
-        bg.setStroke(Math.max(1, (int) d), 0xFF272B33);
+        bg.setColor(0xFF12141A);
+        bg.setStroke(Math.max(1, (int) d), 0xFF222630);
         bg.setCornerRadius(6f * d);
         box.setBackground(bg);
 

@@ -36,7 +36,7 @@ public class ImageOverlay extends FrameLayout {
     public ImageOverlay(Context ctx, AttachmentStore store) {
         super(ctx);
         this.store = store;
-        setBackgroundColor(0xF20B0C0E);
+        setBackgroundColor(0xF5000000);
         setClickable(true);
         setVisibility(GONE);
 

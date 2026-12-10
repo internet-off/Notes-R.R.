@@ -27,8 +27,8 @@ public final class CreatePopup {
         int p = UiStyles.dp(ctx, 12);
         box.setPadding(p, p, p, UiStyles.dp(ctx, 8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF1B1F27);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF272B33);
+        bg.setColor(0xFF12141A);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF222630);
         bg.setCornerRadius(UiStyles.dp(ctx, 8));
         box.setBackground(bg);
 

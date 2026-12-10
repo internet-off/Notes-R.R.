@@ -36,8 +36,8 @@ public final class MessageBubble {
         int p = UiStyles.dp(ctx, 10);
         bubble.setPadding(p, p, p, UiStyles.dp(ctx, 8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(order > 0 ? 0xFF1B1F27 : 0xFF14161A);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), order > 0 ? 0xFFFF7A1A : 0xFF272B33);
+        bg.setColor(order > 0 ? 0xFF12141A : 0xFF0A0B0D);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), order > 0 ? 0xFFFF7A1A : 0xFF222630);
         bg.setCornerRadius(UiStyles.dp(ctx, 14));
         bubble.setBackground(bg);
 
@@ -127,7 +127,7 @@ public final class MessageBubble {
                 if (bmp != null) {
                     iv.setImageBitmap(bmp);
                 } else {
-                    iv.setBackgroundColor(0xFF1B1F27);
+                    iv.setBackgroundColor(0xFF12141A);
                 }
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 ItemTouchTrigger.bind(iv, new ItemTouchTrigger.Listener() {

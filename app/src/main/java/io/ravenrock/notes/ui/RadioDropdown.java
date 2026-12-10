@@ -33,8 +33,8 @@ public final class RadioDropdown {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF1B1F27);
-        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF272B33);
+        bg.setColor(0xFF12141A);
+        bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF222630);
         bg.setCornerRadius(UiStyles.dp(ctx, 8));
         box.setBackground(bg);
 

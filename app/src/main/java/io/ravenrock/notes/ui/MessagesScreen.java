@@ -64,15 +64,15 @@ public class MessagesScreen extends BaseScreen {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         draftStrip = new LinearLayout(ctx);
         draftStrip.setOrientation(LinearLayout.VERTICAL);
-        draftStrip.setBackgroundColor(0xFF14161A);
+        draftStrip.setBackgroundColor(0xFF0A0B0D);
         root.addView(draftStrip);
         View div = new View(ctx);
-        div.setBackgroundColor(0xFF272B33);
+        div.setBackgroundColor(0xFF222630);
         root.addView(div, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiStyles.dp(ctx, 1))));
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(0xFF14161A);
+        bar.setBackgroundColor(0xFF0A0B0D);
         int p = UiStyles.dp(ctx, 6);
         bar.setPadding(p, p, p, p);
         ImageView attach = new ImageView(ctx);

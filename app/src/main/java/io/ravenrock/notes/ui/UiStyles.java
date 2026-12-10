@@ -20,8 +20,8 @@ public final class UiStyles {
 
     public static void styleCard(View v, Context ctx, boolean selected) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(selected ? 0xFF1B1F27 : 0xFF14161A);
-        d.setStroke(Math.max(1, dp(ctx, 1)), selected ? 0xFFFF7A1A : 0xFF272B33);
+        d.setColor(selected ? 0xFF12141A : 0xFF0A0B0D);
+        d.setStroke(Math.max(1, dp(ctx, 1)), selected ? 0xFFFF7A1A : 0xFF222630);
         d.setCornerRadius(dp(ctx, 6));
         v.setBackground(d);
     }
@@ -36,7 +36,7 @@ public final class UiStyles {
         d.setCornerRadius(dp(ctx, 10));
         badge.setBackground(d);
         badge.setText(String.valueOf(order));
-        badge.setTextColor(0xFF0B0C0E);
+        badge.setTextColor(0xFF000000);
         badge.setTextSize(12f);
         badge.setGravity(Gravity.CENTER);
         badge.setVisibility(View.VISIBLE);
@@ -60,7 +60,7 @@ public final class UiStyles {
         et.setHintTextColor(0xFF8F96A3);
         et.setTextColor(0xFFECEEF2);
         et.setTextSize(15f);
-        et.setBackgroundColor(0xFF1B1F27);
+        et.setBackgroundColor(0xFF12141A);
         int p = dp(ctx, 10);
         et.setPadding(p, p, p, p);
         return et;

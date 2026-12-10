@@ -39,7 +39,7 @@ public class SearchScreen extends BaseScreen {
 
         LinearLayout filters = new LinearLayout(ctx);
         filters.setOrientation(LinearLayout.HORIZONTAL);
-        filters.setBackgroundColor(0xFF14161A);
+        filters.setBackgroundColor(0xFF0A0B0D);
         secBtn = UiStyles.makeActionText(ctx, "Все разделы", 0xFFFF7A1A);
         secBtn.setOnClickListener(new View.OnClickListener() {
             @Override

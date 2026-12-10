@@ -10,10 +10,10 @@
         <item name="android:colorAccent">@color/accent</item>
     </style>
 
-    <color name="bg">#0b0c0e</color>
-    <color name="card">#14161a</color>
-    <color name="surface2">#1b1f27</color>
-    <color name="line">#272b33</color>
+    <color name="bg">#000000</color>
+    <color name="card">#0a0b0d</color>
+    <color name="surface2">#12141a</color>
+    <color name="line">#222630</color>
     <color name="text">#eceef2</color>
     <color name="muted">#8f96a3</color>
     <color name="accent">#ff7a1a</color>

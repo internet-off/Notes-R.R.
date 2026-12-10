@@ -32,7 +32,7 @@ public class TrashScreen extends BaseScreen {
 
         LinearLayout top = new LinearLayout(ctx);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setBackgroundColor(0xFF14161A);
+        top.setBackgroundColor(0xFF0A0B0D);
         TextView title = UiStyles.makeActionText(ctx, "Корзина", 0xFFECEEF2);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView restoreAllBtn = UiStyles.makeActionText(ctx, "Восстановить всё", 0xFFFF7A1A);
@@ -61,7 +61,7 @@ public class TrashScreen extends BaseScreen {
 
         panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xFF1B1F27);
+        panel.setBackgroundColor(0xFF12141A);
         int pp = UiStyles.dp(ctx, 8);
         panel.setPadding(pp, pp, pp, pp);
         panel.setVisibility(View.GONE);
