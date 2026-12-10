@@ -21,6 +21,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import io.ravenrock.notes.store.Limits;
+
 import io.ravenrock.notes.R;
 import io.ravenrock.notes.model.Attachment;
 import io.ravenrock.notes.model.Branch;
@@ -636,7 +638,7 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
                         }
                         AudioQueue.Built built = AudioQueue.buildFromBranch(
                             host.store(), host.files(), branchId, a.id);
-                        AudioPlayerService.startQueue(ctx, host.files(), built.tracks, built.startIndex);
+                        AudioPlayerService.startQueue(ctx, host.store(), host.files(), branchId, built.tracks, built.startIndex);
                     }
                 });
         }

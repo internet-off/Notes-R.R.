@@ -230,7 +230,7 @@ public class SearchScreen extends BaseScreen implements AudioPlayerService.Liste
             return;
         }
         AudioQueue.Built built = AudioQueue.buildFromSearch(host.files(), hits, a.id);
-        AudioPlayerService.startQueue(ctx, host.files(), built.tracks, built.startIndex);
+        AudioPlayerService.startQueue(ctx, host.store(), host.files(), null, built.tracks, built.startIndex);
     }
 
     private class HitAdapter extends BaseAdapter {
