@@ -107,6 +107,11 @@ public class MainActivity extends Activity implements AppHost {
     }
     private void showScreen(Screen next) {
         contextPopup.dismiss();
+        View focused = getCurrentFocus();
+        if (focused != null) {
+            focused.clearFocus();
+        }
+        findViewById(R.id.root_frame).requestFocus();
         current = next;
         container.removeAllViews();
         container.addView(next.getView());
@@ -118,8 +123,14 @@ public class MainActivity extends Activity implements AppHost {
     }
 
     private void openSettings() {
-        if (current instanceof SettingsScreen) {
-            stepBack();
+        if (current instanceof SettingsScreen || current instanceof TrashScreen) {
+            if (beforeSettings != null) {
+                Screen back = beforeSettings;
+                beforeSettings = null;
+                showScreen(back);
+            } else {
+                openHome();
+            }
         } else {
             beforeSettings = current;
             showScreen(new SettingsScreen(this, this));

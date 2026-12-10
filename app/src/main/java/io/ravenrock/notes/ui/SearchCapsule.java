@@ -16,7 +16,7 @@ public final class SearchCapsule {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF1B1F27);
         bg.setStroke(Math.max(1, UiStyles.dp(ctx, 1)), 0xFF272B33);
-        bg.setCornerRadius(UiStyles.dp(ctx, 24));
+        bg.setCornerRadius(0f);
         et.setBackground(bg);
         int h = UiStyles.dp(ctx, 14);
         et.setPadding(h, 0, h, 0);
