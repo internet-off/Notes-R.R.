@@ -1,5 +1,7 @@
 package io.ravenrock.notes.model;
 
+import java.util.Locale;
+
 public class Attachment {
     public String id;
     public String name;
