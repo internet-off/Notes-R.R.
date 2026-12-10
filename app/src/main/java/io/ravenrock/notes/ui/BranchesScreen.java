@@ -163,7 +163,7 @@ public class BranchesScreen extends BaseScreen {
         Branch b = TrashRestore.findBranch(host.store(), sel.getOrderedIds().get(0));
         if (b != null && ListOps.moveBranch(host.store().branches, b, delta)) {
             saveIndex();
-            adapter.notifyDataSetChanged();
+            refreshSelection();
         }
     }
 

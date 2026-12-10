@@ -115,8 +115,42 @@ public final class MessageBubble {
 
     private static void addImageGrid(Context ctx, AppHost host, LinearLayout parent,
             final String msgId, List<Attachment> imgs, final Callbacks cb) {
+        if (imgs.isEmpty()) {
+            return;
+        }
         int gap = UiStyles.dp(ctx, 4);
-        int h = UiStyles.dp(ctx, imgs.size() == 1 ? 180 : 116);
+        if (imgs.size() == 1) {
+            final Attachment a = imgs.get(0);
+            ImageView iv = new ImageView(ctx);
+            Bitmap bmp = host.images().getThumb(a.id, host.files().fileFor(a.id));
+            if (bmp != null) {
+                iv.setImageBitmap(bmp);
+            } else {
+                iv.setBackgroundColor(0xFF12141A);
+            }
+            iv.setAdjustViewBounds(true);
+            iv.setMaxHeight(UiStyles.dp(ctx, 320));
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ItemTouchTrigger.bind(iv, new ItemTouchTrigger.Listener() {
+                @Override
+                public void onTap(View v) {
+                    if (cb.isSelectionActive()) {
+                        cb.onToggleSelect(msgId);
+                    } else {
+                        cb.onOpenAttachment(a);
+                    }
+                }
+
+                @Override
+                public void onContext(View v, int rawX, int rawY) {
+                    cb.onContext(v, rawX, rawY, msgId);
+                }
+            });
+            parent.addView(iv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return;
+        }
+        int h = UiStyles.dp(ctx, 136);
         for (int i = 0; i < imgs.size(); i += 2) {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);

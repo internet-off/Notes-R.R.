@@ -287,7 +287,7 @@ public class MessagesScreen extends BaseScreen implements AudioPlayerService.Lis
         int idx = indexOfId(sel.getOrderedIds().get(0));
         if (ListOps.move(messages, idx, delta)) {
             saveAll();
-            adapter.notifyDataSetChanged();
+            refreshSelection();
         }
     }
 
