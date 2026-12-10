@@ -27,13 +27,13 @@ import io.ravenrock.notes.store.Prefs;
 import io.ravenrock.notes.store.SearchEngine;
 
 public class SearchScreen extends BaseScreen implements AudioPlayerService.Listener {
-    private static final String[] TAB_NAMES = new String[]{"Все", "Фото", "Файлы", "Ссылки"};
+    private static final String[] TAB_NAMES = new String[]{"Все", "Фото", "Файлы", "Музыка", "Ссылки"};
 
     private final Context ctx;
     private final AppHost host;
     private final LinearLayout root;
     private final TextView secBtn;
-    private final TextView[] tabBtns = new TextView[4];
+    private final TextView[] tabBtns = new TextView[5];
     private final TextView hintView;
     private final BaseAdapter adapter;
     private final List<SearchEngine.Hit> hits = new ArrayList<SearchEngine.Hit>();
@@ -63,17 +63,21 @@ public class SearchScreen extends BaseScreen implements AudioPlayerService.Liste
         top.addView(secBtn);
         root.addView(top);
 
+        android.widget.HorizontalScrollView tabScroll = new android.widget.HorizontalScrollView(ctx);
+        tabScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs = new LinearLayout(ctx);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         int tp = UiStyles.dp(ctx, 8);
         tabs.setPadding(tp, 0, tp, UiStyles.dp(ctx, 4));
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             final int idx = i;
             TextView tv = new TextView(ctx);
             tv.setText(TAB_NAMES[i]);
             tv.setTextSize(13f);
             tv.setGravity(Gravity.CENTER);
-            tv.setMinimumHeight(UiStyles.dp(ctx, 40));
+            tv.setMinimumHeight(UiStyles.dp(ctx, 38));
+            int hp = UiStyles.dp(ctx, 14);
+            tv.setPadding(hp, 0, hp, 0);
             tv.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -85,13 +89,14 @@ public class SearchScreen extends BaseScreen implements AudioPlayerService.Liste
             });
             tabBtns[i] = tv;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i > 0) {
                 lp.leftMargin = UiStyles.dp(ctx, 6);
             }
             tabs.addView(tv, lp);
         }
-        root.addView(tabs);
+        tabScroll.addView(tabs);
+        root.addView(tabScroll);
         paintTabs();
 
         hintView = new TextView(ctx);
@@ -112,7 +117,7 @@ public class SearchScreen extends BaseScreen implements AudioPlayerService.Liste
     }
 
     private void paintTabs() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             boolean on = i == activeTab;
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(on ? 0xFFFF7A1A : 0xFF12141A);

@@ -19,12 +19,14 @@ public final class SearchEngine {
     public static final String KIND_MESSAGE = "message";
     public static final String KIND_PHOTO = "photo";
     public static final String KIND_FILE = "file";
+    public static final String KIND_MUSIC = "music";
     public static final String KIND_LINK = "link";
 
     public static final int TAB_ALL = 0;
     public static final int TAB_PHOTOS = 1;
     public static final int TAB_FILES = 2;
-    public static final int TAB_LINKS = 3;
+    public static final int TAB_MUSIC = 3;
+    public static final int TAB_LINKS = 4;
 
     private static final Locale RU = new Locale("ru");
 
@@ -121,8 +123,8 @@ public final class SearchEngine {
                     out.add(new Hit(KIND_MESSAGE, b.sectionId, b.id, m.id,
                         b.title, sub, m.createdAt, null, null));
                 }
-            } else if (tab == TAB_PHOTOS || tab == TAB_FILES) {
-                collectAttachments(b, m, q, tab == TAB_PHOTOS, prefix, out);
+            } else if (tab == TAB_PHOTOS || tab == TAB_FILES || tab == TAB_MUSIC) {
+                collectAttachments(b, m, q, tab, prefix, out);
             } else if (tab == TAB_LINKS) {
                 collectLinks(b, m, q, prefix, out);
             }
@@ -130,19 +132,28 @@ public final class SearchEngine {
     }
 
     private static void collectAttachments(Branch b, Message m, String q,
-            boolean wantPhotos, String prefix, List<Hit> out) {
+            int tab, String prefix, List<Hit> out) {
         if (m.attachments == null) {
             return;
         }
         for (int i = 0; i < m.attachments.size(); i++) {
             Attachment a = m.attachments.get(i);
-            if (a == null || a.isImage() != wantPhotos) {
+            if (a == null) {
+                continue;
+            }
+            if (tab == TAB_PHOTOS && !a.isImage()) {
+                continue;
+            }
+            if (tab == TAB_MUSIC && !a.isAudio()) {
+                continue;
+            }
+            if (tab == TAB_FILES && (a.isImage() || a.isAudio())) {
                 continue;
             }
             if (!q.isEmpty() && !contains(a.name, q) && !contains(m.text, q)) {
                 continue;
             }
-            String kind = wantPhotos ? KIND_PHOTO : KIND_FILE;
+            String kind = tab == TAB_PHOTOS ? KIND_PHOTO : (tab == TAB_MUSIC ? KIND_MUSIC : KIND_FILE);
             out.add(new Hit(kind, b.sectionId, b.id, m.id,
                 a.name, prefix, m.createdAt, a, null));
         }
