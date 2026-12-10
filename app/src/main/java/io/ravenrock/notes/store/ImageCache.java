@@ -7,7 +7,7 @@ import android.util.LruCache;
 import java.io.File;
 
 public class ImageCache {
-    public static final int THUMB_MAX_PX = 240;
+    public static final int THUMB_MAX_PX = 640;
     private final LruCache<String, Bitmap> cache;
 
     public ImageCache() {
@@ -38,7 +38,7 @@ public class ImageCache {
         }
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, THUMB_MAX_PX);
-        opts.inPreferredConfig = Bitmap.Config.RGB_565;
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
         Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
         if (decoded != null) {
             cache.put(key, decoded);

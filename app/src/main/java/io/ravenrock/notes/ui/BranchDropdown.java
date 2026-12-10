@@ -115,7 +115,7 @@ public final class BranchDropdown {
         bar.addView(cancel);
         bar.addView(ok);
         box.addView(bar);
-        win.showAsDropDown(anchor, 0, -UiStyles.dp(ctx, 280));
+        win.showAtLocation(anchor, Gravity.CENTER, 0, -UiStyles.dp(ctx, 24));
         return win;
     }
 
