@@ -107,6 +107,8 @@ public final class ArchiveImporter {
                 addBranchWithMessages(store, b, mappedSec, msgMap, fileIdMap);
             }
         }
+    }
+
     private static void importBranches(NoteStore store, JSONObject root,
             Map<String, String> fileIdMap, String targetSectionId)
             throws IOException, JSONException {
