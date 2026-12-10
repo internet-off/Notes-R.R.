@@ -20,4 +20,6 @@ public interface AppHost {
     void openImageOverlay(List<BranchImage> images, int startIndex);
     void pickFile();
     void copyText(String text);
+    void exportArchive(String suggestedName, ArchiveCallback.ExportWriter writer);
+    void importArchive(ArchiveCallback.ImportReader reader);
 }

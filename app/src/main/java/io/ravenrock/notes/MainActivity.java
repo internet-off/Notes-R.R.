@@ -18,6 +18,7 @@ import io.ravenrock.notes.store.AttachmentStore;
 import io.ravenrock.notes.store.ImageCache;
 import io.ravenrock.notes.store.NoteStore;
 import io.ravenrock.notes.ui.AppHost;
+import io.ravenrock.notes.ui.ArchiveCallback;
 import io.ravenrock.notes.ui.BranchImage;
 import io.ravenrock.notes.ui.BranchesScreen;
 import io.ravenrock.notes.ui.ContextPopup;
@@ -33,6 +34,8 @@ import io.ravenrock.notes.ui.TrashScreen;
 
 public class MainActivity extends Activity implements AppHost {
     private static final int REQ_PICK_FILE = 101;
+    private static final int REQ_EXPORT_ZIP = 102;
+    private static final int REQ_IMPORT_ZIP = 103;
     private NoteStore noteStore;
     private AttachmentStore attachmentStore;
     private ImageCache imageCache;
@@ -45,6 +48,8 @@ public class MainActivity extends Activity implements AppHost {
     private Screen current;
     private Screen beforeSettings;
     private String activeSectionId;
+    private ArchiveCallback.ExportWriter pendingExport;
+    private ArchiveCallback.ImportReader pendingImport;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -224,11 +229,54 @@ public class MainActivity extends Activity implements AppHost {
     }
 
     @Override
+    public void exportArchive(String suggestedName, ArchiveCallback.ExportWriter writer) {
+        pendingExport = writer;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/octet-stream");
+        intent.putExtra(Intent.EXTRA_TITLE, suggestedName);
+        startActivityForResult(intent, REQ_EXPORT_ZIP);
+    }
+
+    @Override
+    public void importArchive(ArchiveCallback.ImportReader reader) {
+        pendingImport = reader;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQ_IMPORT_ZIP);
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_FILE && resultCode == RESULT_OK
-                && data != null && current != null) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        if (requestCode == REQ_PICK_FILE && current != null) {
             current.onFilePicked(data.getData());
+        } else if (requestCode == REQ_EXPORT_ZIP && pendingExport != null) {
+            ArchiveCallback.ExportWriter w = pendingExport;
+            pendingExport = null;
+            try {
+                java.io.OutputStream out = getContentResolver().openOutputStream(data.getData());
+                if (out != null) {
+                    w.writeTo(out);
+                }
+            } catch (Exception e) {
+                showError("Ошибка экспорта: " + e.getMessage());
+            }
+        } else if (requestCode == REQ_IMPORT_ZIP && pendingImport != null) {
+            ArchiveCallback.ImportReader r = pendingImport;
+            pendingImport = null;
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(data.getData());
+                if (in != null) {
+                    r.readFrom(in);
+                }
+            } catch (Exception e) {
+                showError("Ошибка импорта: " + e.getMessage());
+            }
         }
     }
     private boolean stepBack() {

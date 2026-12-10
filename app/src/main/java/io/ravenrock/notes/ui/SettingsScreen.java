@@ -7,6 +7,13 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+
+import io.ravenrock.notes.model.Section;
+import io.ravenrock.notes.store.ArchiveImporter;
+import io.ravenrock.notes.store.ArchiveStore;
 import io.ravenrock.notes.store.Prefs;
 
 public class SettingsScreen extends BaseScreen {
@@ -18,12 +25,10 @@ public class SettingsScreen extends BaseScreen {
         int pad = UiStyles.dp(ctx, 12);
         root.setPadding(pad, pad, pad, pad);
 
-        LinearLayout trashCard = new LinearLayout(ctx);
+        LinearLayout trashCard = makeCard(ctx, pad, false);
         trashCard.setOrientation(LinearLayout.HORIZONTAL);
         trashCard.setGravity(Gravity.CENTER_VERTICAL);
         trashCard.setMinimumHeight(UiStyles.dp(ctx, 48));
-        trashCard.setPadding(pad, pad, pad, pad);
-        UiStyles.styleCard(trashCard, ctx, false);
         TextView trashLabel = new TextView(ctx);
         trashLabel.setText("Корзина");
         trashLabel.setTextColor(0xFFECEEF2);
@@ -44,10 +49,7 @@ public class SettingsScreen extends BaseScreen {
         });
         root.addView(trashCard);
 
-        LinearLayout viewerCard = new LinearLayout(ctx);
-        viewerCard.setOrientation(LinearLayout.VERTICAL);
-        viewerCard.setPadding(pad, pad, pad, pad);
-        UiStyles.styleCard(viewerCard, ctx, false);
+        LinearLayout viewerCard = makeCard(ctx, pad, true);
         TextView vTitle = new TextView(ctx);
         vTitle.setText("Просмотр изображений");
         vTitle.setTextColor(0xFFECEEF2);
@@ -67,10 +69,72 @@ public class SettingsScreen extends BaseScreen {
                 paintViewer(ctx, vVal);
             }
         });
-        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
+        root.addView(viewerCard);
+
+        LinearLayout exportCard = makeCard(ctx, pad, true);
+        TextView exTitle = new TextView(ctx);
+        exTitle.setText("Экспорт всей карты");
+        exTitle.setTextColor(0xFFECEEF2);
+        exTitle.setTextSize(16f);
+        exportCard.addView(exTitle);
+        TextView exSub = new TextView(ctx);
+        exSub.setText("Разделы, ветки, сообщения и вложения в .rrnotes");
+        exSub.setTextColor(0xFF8F96A3);
+        exSub.setTextSize(13f);
+        exportCard.addView(exSub);
+        exportCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Motion.spring(v);
+                host.exportArchive("notes-full.rrnotes", new ArchiveCallback.ExportWriter() {
+                    @Override
+                    public void writeTo(OutputStream out) throws Exception {
+                        ArchiveStore.exportSections(host.store(), host.files(),
+                            new ArrayList<Section>(host.store().sections), out);
+                    }
+                });
+            }
+        });
+        root.addView(exportCard);
+
+        LinearLayout importCard = makeCard(ctx, pad, true);
+        TextView imTitle = new TextView(ctx);
+        imTitle.setText("Импорт архива .rrnotes");
+        imTitle.setTextColor(0xFFFF7A1A);
+        imTitle.setTextSize(16f);
+        importCard.addView(imTitle);
+        TextView imSub = new TextView(ctx);
+        imSub.setText("Добавить разделы, ветки или сообщения с файлами");
+        imSub.setTextColor(0xFF8F96A3);
+        imSub.setTextSize(13f);
+        importCard.addView(imSub);
+        importCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Motion.spring(v);
+                host.importArchive(new ArchiveCallback.ImportReader() {
+                    @Override
+                    public void readFrom(InputStream in) throws Exception {
+                        ArchiveImporter.importZip(host.store(), host.files(), in, null, null);
+                    }
+                });
+            }
+        });
+        root.addView(importCard);
+    }
+
+    private LinearLayout makeCard(Context ctx, int pad, boolean topGap) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(pad, pad, pad, pad);
+        UiStyles.styleCard(card, ctx, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.topMargin = UiStyles.dp(ctx, 10);
-        root.addView(viewerCard, vp);
+        if (topGap) {
+            lp.topMargin = UiStyles.dp(ctx, 10);
+        }
+        card.setLayoutParams(lp);
+        return card;
     }
 
     private void paintViewer(Context ctx, TextView tv) {
