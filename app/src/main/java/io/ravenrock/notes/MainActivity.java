@@ -63,7 +63,14 @@ public class MainActivity extends Activity implements AppHost {
         ((android.widget.LinearLayout) findViewById(R.id.header_bar).getParent()).addView(selectionBar, 1);
         container = (FrameLayout) findViewById(R.id.screen_container);
         searchInput = (EditText) findViewById(R.id.header_search);
-        SearchCapsule.apply(searchInput);
+        SearchCapsule.apply(findViewById(R.id.search_capsule), searchInput);
+        findViewById(R.id.btn_search_media).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                io.ravenrock.notes.ui.Motion.spring(v);
+                openSearch(searchInput.getText().toString());
+            }
+        });
         errorBanner = (TextView) findViewById(R.id.error_banner);
         FrameLayout root = (FrameLayout) findViewById(R.id.root_frame);
         imageOverlay = new ImageOverlay(this, attachmentStore);
