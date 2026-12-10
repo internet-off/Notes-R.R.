@@ -31,6 +31,7 @@ import io.ravenrock.notes.ui.SectionsScreen;
 import io.ravenrock.notes.ui.SelectionBar;
 import io.ravenrock.notes.ui.SettingsScreen;
 import io.ravenrock.notes.ui.TrashScreen;
+import io.ravenrock.notes.ui.ViewerOverlay;
 
 public class MainActivity extends Activity implements AppHost {
     private static final int REQ_PICK_FILE = 101;
@@ -45,6 +46,7 @@ public class MainActivity extends Activity implements AppHost {
     private EditText searchInput;
     private TextView errorBanner;
     private ImageOverlay imageOverlay;
+    private ViewerOverlay viewerOverlay;
     private Screen current;
     private Screen beforeSettings;
     private String activeSectionId;
@@ -83,6 +85,14 @@ public class MainActivity extends Activity implements AppHost {
             }
         });
         root.addView(imageOverlay);
+        viewerOverlay = new ViewerOverlay(this, this);
+        viewerOverlay.setOnJumpListener(new ViewerOverlay.OnJumpListener() {
+            @Override
+            public void onJump(io.ravenrock.notes.store.SearchEngine.Hit hit) {
+                openBranch(hit.sectionId, hit.branchId, hit.messageId);
+            }
+        });
+        root.addView(viewerOverlay);
         errorBanner.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -220,6 +230,11 @@ public class MainActivity extends Activity implements AppHost {
     }
 
     @Override
+    public void openViewerOverlay(List<io.ravenrock.notes.store.SearchEngine.Hit> hits, int startIndex) {
+        viewerOverlay.show(hits, startIndex);
+    }
+
+    @Override
     public void pickFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -306,6 +321,10 @@ public class MainActivity extends Activity implements AppHost {
             imageOverlay.hide();
             return true;
         }
+        if (viewerOverlay.isOpen()) {
+            viewerOverlay.hide();
+            return true;
+        }
         if (current != null && current.onEscapeOrBack()) {
             return true;
         }
@@ -350,6 +369,20 @@ public class MainActivity extends Activity implements AppHost {
                 }
                 if (code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     imageOverlay.step(1);
+                    return true;
+                }
+            }
+            if (viewerOverlay.isOpen()) {
+                if (code == KeyEvent.KEYCODE_ESCAPE) {
+                    viewerOverlay.hide();
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    viewerOverlay.step(-1);
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    viewerOverlay.step(1);
                     return true;
                 }
             }
