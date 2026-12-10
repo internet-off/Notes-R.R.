@@ -8,6 +8,7 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ public class SearchScreen extends BaseScreen {
     private final BaseAdapter adapter;
     private final List<SearchEngine.Hit> hits = new ArrayList<SearchEngine.Hit>();
     private String query;
+    private PopupWindow secPopup;
     private int secIndex = -1;
 
     public SearchScreen(Context ctx, AppHost host, String initialQuery) {
@@ -88,6 +90,10 @@ public class SearchScreen extends BaseScreen {
             host.popup().dismiss();
             return true;
         }
+        if (secPopup != null && secPopup.isShowing()) {
+            secPopup.dismiss();
+            return true;
+        }
         return false;
     }
 
@@ -103,20 +109,21 @@ public class SearchScreen extends BaseScreen {
     }
 
     private void cycleSection() {
-        List<Section> list = host.store().sections;
-        if (list.isEmpty()) {
-            secIndex = -1;
-            secBtn.setText("Все разделы");
-            return;
+        final List<Section> list = host.store().sections;
+        List<String> labels = new ArrayList<String>();
+        labels.add("Все разделы");
+        for (int i = 0; i < list.size(); i++) {
+            labels.add(list.get(i).title);
         }
-        secIndex++;
-        if (secIndex >= list.size()) {
-            secIndex = -1;
-            secBtn.setText("Все разделы");
-        } else {
-            secBtn.setText(list.get(secIndex).title);
-        }
-        runSearch(query);
+        secPopup = RadioDropdown.show(ctx, secBtn, labels, secIndex + 1,
+            new RadioDropdown.OnPickListener() {
+                @Override
+                public void onPick(int index) {
+                    secIndex = index - 1;
+                    secBtn.setText(secIndex < 0 ? "Все разделы" : list.get(secIndex).title);
+                    runSearch(query);
+                }
+            });
     }
 
     private String currentSectionId() {

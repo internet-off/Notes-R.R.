@@ -117,7 +117,11 @@ public class MainActivity extends Activity implements AppHost {
     }
 
     private void openSettings() {
-        showScreen(new SettingsScreen(this, this));
+        if (current instanceof SettingsScreen) {
+            stepBack();
+        } else {
+            showScreen(new SettingsScreen(this, this));
+        }
     }
 
     @Override
