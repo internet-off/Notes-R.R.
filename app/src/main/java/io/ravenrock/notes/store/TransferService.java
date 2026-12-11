@@ -43,7 +43,6 @@ public class TransferService extends Service {
         void onError(String msg);
     }
 
-    private static final Object LOCK = new Object();
     private static volatile boolean running;
     private static volatile boolean paused;
     private static volatile boolean cancelled;
@@ -96,6 +95,8 @@ public class TransferService extends Service {
 
     private long doneBytes;
     private long totalBytes;
+    private final Object lock = new Object();
+    private volatile Thread workerThread;
     private long lastNotifyMs;
 
     @Override
@@ -107,28 +108,34 @@ public class TransferService extends Service {
         ensureChannel();
         String act = intent != null ? intent.getAction() : null;
         if (ACT_PAUSE.equals(act)) {
-            synchronized (LOCK) {
+            synchronized (lock) {
                 paused = !paused;
-                LOCK.notifyAll();
+                lock.notifyAll();
             }
-            pushNotification(false);
+            int pct = totalBytes > 0 ? (int) Math.min(100L, doneBytes * 100L / totalBytes) : 0;
+            String sub = paused ? "На паузе · " + fmtMb(doneBytes)
+                : (totalBytes > 0 ? pct + "% (" + fmtMb(doneBytes) + " / " + fmtMb(totalBytes) + ")" : fmtMb(doneBytes));
+            startForeground(NOTIF_ID, buildNotif(pct, totalBytes <= 0, sub));
             return START_NOT_STICKY;
         }
         if (ACT_CANCEL.equals(act)) {
-            synchronized (LOCK) {
+            synchronized (lock) {
                 cancelled = true;
                 paused = false;
-                LOCK.notifyAll();
+                lock.notifyAll();
             }
-            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            if (nm != null) nm.notify(NOTIF_ID, buildNotif(0, true, "Отмена..."));
+            Thread wt = workerThread;
+            if (wt != null) wt.interrupt();
+            startForeground(NOTIF_ID, buildNotif(0, true, "Отмена..."));
             return START_NOT_STICKY;
         }
         startForeground(NOTIF_ID, buildNotif(0, true, "Подготовка..."));
-        new Thread(new Runnable() {
+        Thread t = new Thread(new Runnable() {
             @Override
             public void run() { runWorker(); }
-        }).start();
+        });
+        workerThread = t;
+        t.start();
         return START_NOT_STICKY;
     }
 
@@ -142,9 +149,12 @@ public class TransferService extends Service {
         TransferStreams.Control ctrl = new TransferStreams.Control() {
             @Override
             public void awaitIfPaused() throws IOException {
-                synchronized (LOCK) {
+                if (cancelled) throw new IOException("CANCELLED");
+                synchronized (lock) {
                     while (paused && !cancelled) {
-                        try { LOCK.wait(250); } catch (InterruptedException ignored) {}
+                        try { lock.wait(200); } catch (InterruptedException ie) {
+                            if (cancelled) throw new IOException("CANCELLED");
+                        }
                     }
                     if (cancelled) throw new IOException("CANCELLED");
                 }
@@ -152,8 +162,9 @@ public class TransferService extends Service {
             @Override
             public void onBytes(long delta) {
                 doneBytes += delta;
+                if (paused || cancelled) return;
                 long now = System.currentTimeMillis();
-                if (now - lastNotifyMs >= 350L) {
+                if (now - lastNotifyMs >= 450L) {
                     lastNotifyMs = now;
                     pushNotification(false);
                 }
