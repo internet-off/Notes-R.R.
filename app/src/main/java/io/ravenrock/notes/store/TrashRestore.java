@@ -81,6 +81,8 @@ public final class TrashRestore {
 
     public static void purgeItem(NoteStore store, AttachmentStore files, TrashItem item) {
         store.trash.remove(item);
+        java.util.List<String> candidateAttIds = new java.util.ArrayList<String>();
+        collectItemAttachments(store, item, candidateAttIds);
         if (TrashItem.TYPE_BRANCH.equals(item.type) && item.branch != null) {
             store.deleteBranchFile(item.branch.id);
         } else if (TrashItem.TYPE_SECTION.equals(item.type)) {
@@ -88,12 +90,47 @@ public final class TrashRestore {
                 store.deleteBranchFile(item.branches.get(i).id);
             }
         }
-        purgeUnusedAttachments(store, files, item);
+        Set<String> refs = TrashOps.collectReferencedAttachmentIds(store);
+        for (int i = 0; i < candidateAttIds.size(); i++) {
+            files.deleteIfUnused(candidateAttIds.get(i), refs);
+        }
     }
 
     public static void purgeAll(NoteStore store, AttachmentStore files) {
         while (!store.trash.isEmpty()) {
             purgeItem(store, files, store.trash.get(0));
+        }
+        files.sweepOrphans(TrashOps.collectReferencedAttachmentIds(store));
+    }
+
+    private static void collectItemAttachments(NoteStore store, TrashItem item, java.util.List<String> out) {
+        if (item.message != null) {
+            addMsgAtts(item.message, out);
+        }
+        if (TrashItem.TYPE_BRANCH.equals(item.type) && item.branch != null) {
+            collectBranchAtts(store, item.branch.id, out);
+        } else if (TrashItem.TYPE_SECTION.equals(item.type)) {
+            for (int i = 0; i < item.branches.size(); i++) {
+                collectBranchAtts(store, item.branches.get(i).id, out);
+            }
+        }
+    }
+
+    private static void collectBranchAtts(NoteStore store, String branchId, java.util.List<String> out) {
+        try {
+            List<Message> msgs = store.loadBranch(branchId);
+            for (int i = 0; i < msgs.size(); i++) {
+                addMsgAtts(msgs.get(i), out);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void addMsgAtts(Message m, java.util.List<String> out) {
+        if (m == null || m.attachments == null) return;
+        for (int i = 0; i < m.attachments.size(); i++) {
+            Attachment a = m.attachments.get(i);
+            if (a != null && a.id != null) out.add(a.id);
         }
     }
 

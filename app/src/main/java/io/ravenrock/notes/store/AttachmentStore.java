@@ -14,7 +14,6 @@ import java.util.Set;
 import io.ravenrock.notes.model.Attachment;
 
 public class AttachmentStore {
-    public static final long MAX_FILE_BYTES = 15L * 1024L * 1024L;
     private final File dir;
 
     public AttachmentStore(File rootDir) {
@@ -61,9 +60,6 @@ public class AttachmentStore {
             int n;
             while ((n = in.read(buf)) != -1) {
                 total += n;
-                if (total > MAX_FILE_BYTES) {
-                    throw new IOException("File exceeds 15 MB limit");
-                }
                 out.write(buf, 0, n);
             }
             out.flush();
@@ -110,6 +106,24 @@ public class AttachmentStore {
         File f = fileFor(id);
         if (f.exists()) {
             f.delete();
+        }
+    }
+
+    public void sweepOrphans(Set<String> referencedIds) {
+        if (!dir.exists()) return;
+        File[] all = dir.listFiles();
+        if (all == null) return;
+        for (int i = 0; i < all.length; i++) {
+            File f = all[i];
+            if (!f.isFile()) continue;
+            String name = f.getName();
+            if (name.endsWith(".tmp")) {
+                f.delete();
+                continue;
+            }
+            if (referencedIds == null || !referencedIds.contains(name)) {
+                f.delete();
+            }
         }
     }
 }
